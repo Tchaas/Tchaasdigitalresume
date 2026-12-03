@@ -2,11 +2,11 @@ import { FormEvent, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { PERSONAS, type Persona } from "../../data/personas";
+import { PERSONAS, type Persona, type PersonaId } from "../../data/personas";
 import { SignalLine } from "../SignalPulse";
 import { isAskAIEnabled, openAskAI } from "../AskAI";
+import type { TraceRow } from "./useTailor";
 
-export type TraceStep = { tool: string; note: string };
 export type TailorPhase = "idle" | "running" | "done";
 
 /**
@@ -14,20 +14,19 @@ export type TailorPhase = "idle" | "running" | "done";
  * brief. Presentational only — ImpactPage owns the state and the timing.
  */
 export function TailorBar({
-  persona,
+  activePreset,
   phase,
-  step,
   steps,
+  brief,
   notice,
   onPick,
   onDescribe,
   onReset,
 }: {
-  persona: Persona | null;
+  activePreset: PersonaId | null;
   phase: TailorPhase;
-  /** index of the step in progress; steps before it are done */
-  step: number;
-  steps: TraceStep[];
+  steps: TraceRow[];
+  brief: { label: string; text: string } | null;
   notice: string | null;
   onPick: (p: Persona) => void;
   onDescribe: (text: string) => void;
@@ -72,7 +71,7 @@ export function TailorBar({
 
         <div role="group" aria-label="Quick picks" className="flex flex-wrap gap-2">
           {PERSONAS.map((p) => {
-            const on = persona?.id === p.id;
+            const on = activePreset === p.id;
             return (
               <button
                 key={p.id}
@@ -99,9 +98,9 @@ export function TailorBar({
 
         <div aria-live="polite">
           <AnimatePresence>
-            {phase === "done" && persona && (
+            {phase === "done" && brief && (
               <motion.div
-                key={persona.id}
+                key={brief.label + brief.text.length}
                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? undefined : { opacity: 0 }}
@@ -109,9 +108,9 @@ export function TailorBar({
                 className="flex flex-col gap-3 border-t border-[var(--color-line)] pt-4"
               >
                 <p className="u-eyebrow" style={{ color: "var(--color-brass-400)" }}>
-                  Why this view · {persona.chip}
+                  Why this view · {brief.label}
                 </p>
-                <p className="max-w-[70ch] text-base text-[var(--color-bone)]">{persona.brief}</p>
+                <p className="max-w-[70ch] text-base text-[var(--color-bone)]">{brief.text}</p>
                 <div className="u-mono flex flex-wrap items-center gap-x-6 gap-y-1 text-[0.6875rem] uppercase tracking-[0.11em]">
                   <button
                     type="button"
@@ -125,7 +124,7 @@ export function TailorBar({
                       type="button"
                       onClick={() =>
                         openAskAI(
-                          `I'm reading Tchaas's profile through this lens: "${persona.chip}". Beyond these highlights, what else should I know?`,
+                          `I'm reading Tchaas's profile through this lens: "${brief.label}". Beyond these highlights, what else should I know?`,
                         )
                       }
                       className="min-h-10 text-[var(--color-signal-400)] transition-colors hover:text-[var(--color-bone)]"
@@ -148,12 +147,12 @@ export function TailorBar({
       </div>
 
       {/* agent trace */}
-      <AgentTrace phase={phase} step={step} steps={steps} />
+      <AgentTrace phase={phase} steps={steps} />
     </section>
   );
 }
 
-function AgentTrace({ phase, step, steps }: { phase: TailorPhase; step: number; steps: TraceStep[] }) {
+function AgentTrace({ phase, steps }: { phase: TailorPhase; steps: TraceRow[] }) {
   const status = phase === "idle" ? "Idle" : phase === "running" ? "Working…" : "Done";
   return (
     <div className="flex-[1_1_18rem] rounded border border-[var(--color-line)] bg-[var(--color-ink-900)] p-4">
@@ -168,9 +167,9 @@ function AgentTrace({ phase, step, steps }: { phase: TailorPhase; step: number; 
           color="rgba(255,255,255,.12)"
           className="absolute bottom-3 left-[3.5px] top-3"
         />
-        {steps.map((s, i) => {
-          const done = phase === "done" || (phase === "running" && i < step);
-          const active = phase === "running" && i === step;
+        {steps.map((s) => {
+          const done = s.status === "done";
+          const active = s.status === "active";
           return (
             <li
               key={s.tool}
