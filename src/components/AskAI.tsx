@@ -20,6 +20,8 @@ export const openAskAI = (question?: string) =>
 export const isAskAIEnabled = Boolean(ENDPOINT);
 /** The live "Tailor this view" agent lives on the same worker. */
 export const TAILOR_ENDPOINT = ENDPOINT ? `${ENDPOINT.replace(/\/+$/, "")}/tailor` : undefined;
+/** The Contact page job matcher, also on the same worker. */
+export const MATCH_ENDPOINT = ENDPOINT ? `${ENDPOINT.replace(/\/+$/, "")}/match` : undefined;
 
 type Mode = "chat" | "fit";
 type Message = { role: "user" | "assistant"; content: string; label?: string };

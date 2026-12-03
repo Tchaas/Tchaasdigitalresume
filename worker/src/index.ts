@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 // Same builder the website uses; bundled here as a fallback copy.
 import { buildAiProfile } from "../../src/data/aiProfile";
 import { handleTailor } from "./tailor";
+import { checkMatchInput, handleMatch } from "./match";
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
@@ -13,6 +14,8 @@ export interface Env {
   ANTHROPIC_BASE_URL?: string;
   /** Cloudflare rate-limit binding (see wrangler.toml). Optional in local dev. */
   RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+  /** Stricter limit for /match, which reads whole job postings (see wrangler.toml). */
+  MATCH_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
 type Mode = "chat" | "fit";
@@ -132,7 +135,7 @@ export default {
       }
     }
 
-    let body: { messages?: unknown; mode?: unknown; text?: unknown };
+    let body: { messages?: unknown; mode?: unknown; text?: unknown; url?: unknown };
     try {
       body = await request.json();
     } catch {
@@ -144,6 +147,19 @@ export default {
       // One retry at most: the page falls back to a preset after 25 seconds.
       const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1 });
       return handleTailor(body, client, await loadProfile(env), cors);
+    }
+
+    // POST /match — the Contact page job matcher (see match.ts), on Sonnet 5.5.
+    if (new URL(request.url).pathname === "/match") {
+      if (env.MATCH_LIMITER) {
+        const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+        const { success } = await env.MATCH_LIMITER.limit({ key: ip });
+        if (!success) return json(429, { error: "Matching takes a moment — try again in a minute." }, cors);
+      }
+      const checked = checkMatchInput(body);
+      if (!checked.ok) return json(checked.status, { error: checked.error, needsText: !!checked.needsText }, cors);
+      const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1 });
+      return handleMatch(checked.input, client, await loadProfile(env), cors);
     }
 
     // Any other path: the "Ask my AI" chat, as before.

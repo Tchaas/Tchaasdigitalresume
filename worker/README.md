@@ -10,8 +10,9 @@ Uses Claude Haiku 5.5 (`claude-haiku-5-5`), the lowest-cost Claude model.
 | --- | --- | --- |
 | `POST /` (any path except `/tailor`) | "Ask my AI" chat and paste-a-job-description fit analysis, streamed as text | Haiku 5.5 |
 | `POST /tailor` | "Tailor this view" on the Impact page: Claude rearranges the dashboard with tools (`highlight_metrics`, `focus_framework_layer`, `compose_brief`, `decline`), streamed as Server-Sent Events | Haiku 5.5 |
+| `POST /match` | Contact page job matcher: reads a posting link with Anthropic's web fetch tool (one fetch, only the visitor's own link) or pasted text, and returns a validated `report_match` fit report, streamed as Server-Sent Events. Sign-in sites such as LinkedIn get an instant "paste the text" reply with no model call. 3 requests per minute per IP (`MATCH_LIMITER`). | Sonnet 5.5 |
 
-`/tailor` lives in `src/tailor.ts`. Every tool is `strict`, metric ids are limited to the featured
+`/match` lives in `src/match.ts`: every evidence claim must name a real role or it is shown as "Not shown in the profile", and a report filed before the posting was read is rejected. `/tailor` lives in `src/tailor.ts`. Every tool is `strict`, metric ids are limited to the featured
 metrics in `src/data/impact.ts`, and the worker re-checks every call (`checkToolUse`) before
 anything reaches the browser. If the worker is down, busy, or the run fails, the page falls back
 to the closest preset with a one-line notice.
