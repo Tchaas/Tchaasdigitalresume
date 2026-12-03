@@ -173,7 +173,7 @@ export function AskAI() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="u-btn u-btn-primary fixed bottom-4 right-4 z-50 shadow-lg shadow-black/40 max-sm:h-12 max-sm:w-12 max-sm:justify-center max-sm:rounded-full max-sm:p-0 sm:bottom-6 sm:right-6"
+          className="u-btn u-btn-primary fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 shadow-lg shadow-black/40 max-sm:h-12 max-sm:w-12 max-sm:justify-center max-sm:rounded-full max-sm:p-0 sm:bottom-6 sm:right-6"
           aria-haspopup="dialog"
           aria-label="Ask my AI"
         >

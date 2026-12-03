@@ -31,14 +31,15 @@ export function SignalLine({
       style={{ background: color, ...style }}
     >
       <span
-        className="u-signal-dot"
+        className="u-signal-track"
         style={{
-          [horizontal ? "top" : "left"]: horizontal ? 0 : "50%",
           animationName: horizontal ? "signal-x" : "signal-y",
           animationDuration: `${duration}s`,
           animationDelay: `${delay}s`,
         }}
-      />
+      >
+        <span className="u-signal-dot" style={horizontal ? { top: 0, left: 0 } : { top: 0, left: "50%" }} />
+      </span>
     </div>
   );
 }
