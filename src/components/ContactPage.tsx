@@ -59,7 +59,7 @@ export function ContactPage() {
                       <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="u-eyebrow block text-[0.5625rem]">{label}</span>
+                      <span className="u-eyebrow block text-[0.625rem]">{label}</span>
                       <span className="block break-words text-sm text-[var(--color-bone)]">{value}</span>
                     </span>
                   </a>

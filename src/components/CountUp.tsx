@@ -35,9 +35,15 @@ export function CountUp({ value, duration = 1.3 }: { value: string; duration?: n
   }, [inView, reduceMotion, target, duration]);
 
   if (Number.isNaN(target)) return <span>{value}</span>;
+  // The final value, invisible, sets the box size; the counting value sits on
+  // top of it. Digits are tabular, so the width never changes mid-count and
+  // nothing beside or below the number shifts (no layout shift).
   return (
-    <span ref={ref} aria-label={value}>
-      <span aria-hidden="true">
+    <span ref={ref} aria-label={value} className="inline-grid tabular-nums">
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+        {value}
+      </span>
+      <span aria-hidden="true" className="col-start-1 row-start-1">
         {prefix}
         {shown.toFixed(decimals)}
         {suffix}

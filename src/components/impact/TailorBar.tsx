@@ -46,7 +46,7 @@ export function TailorBar({
       className="u-card flex flex-col gap-6 border-[var(--color-signal-500)]/35 p-4 sm:p-5 lg:flex-row"
     >
       {/* controls + brief */}
-      <div className="flex min-w-0 flex-[999_1_32rem] flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4 lg:flex-[999_1_32rem]">
         <p className="u-eyebrow u-eyebrow-accent flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           Tailor this view
@@ -155,7 +155,7 @@ export function TailorBar({
 function AgentTrace({ phase, steps }: { phase: TailorPhase; steps: TraceRow[] }) {
   const status = phase === "idle" ? "Idle" : phase === "running" ? "Working…" : "Done";
   return (
-    <div className="flex-[1_1_18rem] rounded border border-[var(--color-line)] bg-[var(--color-ink-900)] p-4">
+    <div className="rounded border border-[var(--color-line)] bg-[var(--color-ink-900)] p-4 lg:flex-[1_1_18rem]">
       <div className="u-mono mb-3 flex justify-between text-[0.625rem] uppercase tracking-[0.12em] text-[var(--color-dim)]">
         <span>Agent trace</span>
         <span aria-live="polite">{status}</span>

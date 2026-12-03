@@ -47,7 +47,7 @@ function AskHow({ question, label = "Ask my AI how" }: { question: string; label
     <button
       type="button"
       onClick={() => openAskAI(question)}
-      className="u-mono inline-flex items-center gap-1.5 text-[0.625rem] font-medium uppercase tracking-[0.11em] text-[var(--color-signal-400)] transition-colors hover:text-[var(--color-bone)] focus-visible:text-[var(--color-bone)]"
+      className="u-mono inline-flex min-h-10 items-center gap-1.5 text-[0.625rem] font-medium uppercase tracking-[0.11em] text-[var(--color-signal-400)] transition-colors hover:text-[var(--color-bone)] focus-visible:text-[var(--color-bone)]"
     >
       <Sparkles className="h-3 w-3" aria-hidden="true" />
       {label}
@@ -58,7 +58,7 @@ function AskHow({ question, label = "Ask my AI how" }: { question: string; label
 function QualifierBadge({ q }: { q?: Metric["qualifier"] }) {
   if (!q) return null;
   return (
-    <span className="u-mono rounded border border-[var(--color-line-strong)] px-1.5 py-0.5 text-[0.5625rem] uppercase tracking-[0.1em] text-[var(--color-dim)]">
+    <span className="u-mono rounded border border-[var(--color-line-strong)] px-1.5 py-0.5 text-[0.625rem] uppercase tracking-[0.1em] text-[var(--color-dim)]">
       {q}
     </span>
   );
@@ -150,7 +150,7 @@ function CareerTimeline({
           {yearTicks.map((y) => (
             <span
               key={y}
-              className="u-mono absolute -translate-x-1/2 text-[0.5625rem] tabular-nums text-[var(--color-dim)]"
+              className="u-mono absolute -translate-x-1/2 text-[0.625rem] tabular-nums text-[var(--color-dim)]"
               style={{ left: `${((y * 12 - min) / total) * 100}%` }}
             >
               {y}
@@ -306,16 +306,17 @@ function MetricTile({
         open || matched
           ? "border-[var(--color-signal-500)] bg-[var(--color-ink-700)]"
           : "hover:border-[var(--color-line-strong)] hover:bg-[var(--color-ink-700)]"
-      } ${matched ? "-translate-y-[3px]" : ""} ${tone === "dimmed" ? "opacity-40 hover:opacity-100 focus-visible:opacity-100" : ""}`}
+      } ${matched ? "-translate-y-[3px]" : ""} ${tone === "dimmed" ? "opacity-55 hover:opacity-100 focus-visible:opacity-100" : ""}`}
     >
       <span
-        className={`u-mono absolute right-3 top-3 text-[0.5625rem] uppercase tracking-[0.12em] text-[var(--color-signal-400)] transition-opacity duration-300 ${
+        aria-hidden={!matched}
+        className={`u-mono absolute -top-2 right-3 rounded-sm bg-[var(--color-ink-700)] px-1.5 text-[0.625rem] uppercase leading-4 tracking-[0.12em] text-[var(--color-signal-400)] transition-opacity duration-300 ${
           matched ? "opacity-100" : "opacity-0"
         }`}
       >
-        {matched ? "Matched" : ""}
+        Matched
       </span>
-      <span className="min-h-[2.6em] pr-12 text-sm leading-snug text-[var(--color-fog)]">{metric.label}</span>
+      <span className="min-h-[2.6em] text-sm leading-snug text-[var(--color-fog)]">{metric.label}</span>
       <span className="mt-2 flex items-baseline gap-2">
         <span className="text-[2rem] font-semibold leading-none text-[var(--color-bone)]">
           <CountUp value={metric.value} duration={1} />
@@ -607,7 +608,7 @@ function HeadlineCard({
     <div
       className={`u-card flex flex-col border-l-2 border-l-[var(--color-brass-500)] p-6 transition-[background-color,border-color,opacity] duration-[450ms] sm:p-7 ${
         open || tone === "matched" ? "border-[var(--color-brass-500)]/60 bg-[var(--color-ink-700)]" : ""
-      } ${tone === "dimmed" ? "opacity-40 hover:opacity-100 focus-within:opacity-100" : ""}`}
+      } ${tone === "dimmed" ? "opacity-55 hover:opacity-100 focus-within:opacity-100" : ""}`}
     >
       <span className="u-eyebrow block" style={{ color: "var(--color-brass-400)" }}>
         Headline · {company}

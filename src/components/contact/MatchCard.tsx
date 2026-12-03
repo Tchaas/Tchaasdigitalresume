@@ -363,7 +363,7 @@ export function MatchCard() {
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         {/* trace */}
-        <div className="flex-[1_1_16rem] rounded border border-[var(--color-line)] bg-[var(--color-ink-900)] p-4 lg:max-w-[20rem]">
+        <div className="rounded border border-[var(--color-line)] bg-[var(--color-ink-900)] p-4 lg:max-w-[20rem] lg:flex-[1_1_16rem]">
           <div className="u-mono mb-3 flex justify-between text-[0.625rem] uppercase tracking-[0.12em] text-[var(--color-dim)]">
             <span>Agent trace</span>
             <span aria-live="polite">{phase === "running" ? "Working…" : phase === "done" ? "Done" : "Idle"}</span>
@@ -404,7 +404,7 @@ export function MatchCard() {
         </div>
 
         {/* result */}
-        <div ref={resultRef} tabIndex={-1} aria-live="polite" className="min-w-0 flex-[999_1_32rem] outline-none">
+        <div ref={resultRef} tabIndex={-1} aria-live="polite" className="min-w-0 outline-none lg:flex-[999_1_32rem]">
           <AnimatePresence mode="wait">
             {report ? (
               <motion.div
@@ -477,7 +477,7 @@ export function MatchCard() {
                         )}
                       </span>
                       <span className="sm:text-right">
-                        <span className={`u-mono inline-block rounded border px-2 py-0.5 text-[0.5625rem] uppercase tracking-[0.1em] ${LEVEL[q.level].badge}`}>
+                        <span className={`u-mono inline-block rounded border px-2 py-0.5 text-[0.625rem] uppercase tracking-[0.1em] ${LEVEL[q.level].badge}`}>
                           {LEVEL[q.level].label}
                         </span>
                       </span>

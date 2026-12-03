@@ -303,17 +303,27 @@
 
 /* Signal pulse: the site's signature motion. A dot travels along a line
    that means "flow" (see SignalPulse.tsx). Never on numbers or buttons. */
+/* The track spans the line and slides by its own length (transform only, so
+   no layout work per frame and no layout shift); the dot rides at its start. */
 @keyframes signal-x {
-  0%   { left: 0%;   opacity: 0; }
+  0%   { transform: translateX(0);    opacity: 0; }
   10%  { opacity: 1; }
   90%  { opacity: 1; }
-  100% { left: 100%; opacity: 0; }
+  100% { transform: translateX(100%); opacity: 0; }
 }
 @keyframes signal-y {
-  0%   { top: 0%;   opacity: 0; }
+  0%   { transform: translateY(0);    opacity: 0; }
   10%  { opacity: 1; }
   90%  { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+.u-signal-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 .u-signal-dot {
   position: absolute;
@@ -324,12 +334,10 @@
   background: var(--color-signal-400);
   box-shadow: 0 0 12px var(--color-signal-500);
   pointer-events: none;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .u-signal-dot { display: none; }
+  .u-signal-track { display: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
