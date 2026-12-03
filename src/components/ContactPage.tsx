@@ -3,6 +3,8 @@ import { Download, Github, Linkedin, Mail } from "lucide-react";
 import contactImg from "../assets/TchaasCartoon.webp";
 import { COMPETENCIES } from "../data/skills";
 import { SignalLine } from "./SignalPulse";
+import { MatchCard } from "./contact/MatchCard";
+import { MATCH_ENDPOINT } from "./AskAI";
 
 const EMAIL = "tchaasawright@gmail.com";
 const LINKEDIN = "https://www.linkedin.com/in/tchaas-alexander-wright/";
@@ -91,6 +93,13 @@ export function ContactPage() {
         </div>
         <SignalLine duration={6} className="mt-12" />
       </section>
+
+      {/* job matcher (hidden when the AI worker isn't configured) */}
+      {MATCH_ENDPOINT && (
+        <motion.div {...rise()} className="u-shell pb-12 sm:pb-16">
+          <MatchCard />
+        </motion.div>
+      )}
 
       {/* what I bring */}
       <section className="u-shell pb-12 sm:pb-16" aria-labelledby="bring-title">

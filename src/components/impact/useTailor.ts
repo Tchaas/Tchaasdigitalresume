@@ -95,7 +95,7 @@ const urlKeyOf = (params: URLSearchParams) => {
 };
 
 /** Read Server-Sent Events from a fetch response body. */
-async function* readEvents(res: Response): AsyncGenerator<Record<string, unknown>> {
+export async function* readEvents(res: Response): AsyncGenerator<Record<string, unknown>> {
   const reader = res.body!.getReader();
   const decoder = new TextDecoder();
   let buf = "";
