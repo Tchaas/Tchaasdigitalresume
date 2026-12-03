@@ -351,7 +351,7 @@ export function MatchCard() {
           </button>
         </div>
         <p className="text-xs text-[var(--color-dim)]">
-          Works with public postings (Greenhouse, Lever, Ashby, Workday, company career pages). Sites that need a sign-in,
+          Works with public postings on Greenhouse, Lever, Workday and most company career pages. Sites that need a sign-in,
           like LinkedIn, can't be read, so paste the text instead. Runs on Claude; nothing you share is stored.
         </p>
         {notice && (
