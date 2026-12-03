@@ -18,6 +18,8 @@ export const OPEN_ASK_AI_EVENT = "open-ask-ai";
 export const openAskAI = (question?: string) =>
   window.dispatchEvent(new CustomEvent<{ question?: string }>(OPEN_ASK_AI_EVENT, { detail: { question } }));
 export const isAskAIEnabled = Boolean(ENDPOINT);
+/** The live "Tailor this view" agent lives on the same worker. */
+export const TAILOR_ENDPOINT = ENDPOINT ? `${ENDPOINT.replace(/\/+$/, "")}/tailor` : undefined;
 
 type Mode = "chat" | "fit";
 type Message = { role: "user" | "assistant"; content: string; label?: string };

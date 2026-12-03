@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 // Same builder the website uses; bundled here as a fallback copy.
 import { buildAiProfile } from "../../src/data/aiProfile";
+import { handleTailor } from "./tailor";
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
@@ -8,6 +9,8 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** Live profile published by the site build (src/data → /ai-profile.txt). */
   PROFILE_URL?: string;
+  /** Local testing only: point the SDK at a stub API. Leave unset in production. */
+  ANTHROPIC_BASE_URL?: string;
   /** Cloudflare rate-limit binding (see wrangler.toml). Optional in local dev. */
   RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
@@ -129,18 +132,26 @@ export default {
       }
     }
 
-    let body: { messages?: unknown; mode?: unknown };
+    let body: { messages?: unknown; mode?: unknown; text?: unknown };
     try {
       body = await request.json();
     } catch {
       return json(400, { error: "Invalid JSON" }, cors);
     }
 
+    // POST /tailor — the live "Tailor this view" agent (see tailor.ts).
+    if (new URL(request.url).pathname === "/tailor") {
+      // One retry at most: the page falls back to a preset after 25 seconds.
+      const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1 });
+      return handleTailor(body, client, await loadProfile(env), cors);
+    }
+
+    // Any other path: the "Ask my AI" chat, as before.
     const messages = sanitize(body.messages);
     if (!messages) return json(400, { error: "Message missing or too long." }, cors);
     const mode: Mode = body.mode === "fit" ? "fit" : "chat";
 
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
     const profile = await loadProfile(env);
 
     // Static system prompt first (cached across visitors), mode-specific rules after.

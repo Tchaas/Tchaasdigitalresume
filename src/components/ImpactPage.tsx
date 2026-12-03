@@ -6,8 +6,9 @@ import { isAskAIEnabled, openAskAI } from "./AskAI";
 import { CountUp } from "./CountUp";
 import { SignalLine } from "./SignalPulse";
 import { SignalBackground } from "./background/SignalBackground";
-import { TailorBar, type TailorPhase, type TraceStep } from "./impact/TailorBar";
-import { getPersona, matchPersona, type LayerId, type Persona } from "../data/personas";
+import { TailorBar } from "./impact/TailorBar";
+import { useTailor } from "./impact/useTailor";
+import type { LayerId } from "../data/personas";
 import { ROLES, type Role } from "../data/experience";
 import { FRAMEWORK_LAYERS } from "../data/framework";
 import {
@@ -578,23 +579,6 @@ function DisciplineChart({ selected }: { selected: RoleId | null }) {
    Tailor trace + headline card
    ============================================================ */
 
-/** The tool calls the agent makes, in order (same names the live agent will use). */
-const TRACE_TOOLS = ["read_profile", "set_role_filter", "highlight_metrics", "focus_framework_layer", "compose_brief"];
-
-function traceSteps(p: Persona | null): TraceStep[] {
-  if (!p) return TRACE_TOOLS.map((tool) => ({ tool, note: "" }));
-  const roles = new Set(METRICS.filter((m) => p.metricIds.includes(m.id)).map((m) => m.roleId));
-  const layer = FRAMEWORK_LAYERS.find((l) => l.id === p.layer);
-  const words = p.brief.split(/\s+/).length;
-  return [
-    { tool: TRACE_TOOLS[0], note: `${ROLES.length} roles, ${METRICS.length} metrics` },
-    { tool: TRACE_TOOLS[1], note: `All roles · highlights span ${roles.size} ${roles.size === 1 ? "role" : "roles"}` },
-    { tool: TRACE_TOOLS[2], note: `${p.metricIds.length} metrics · ${p.chip}` },
-    { tool: TRACE_TOOLS[3], note: `${p.layer} · ${layer?.name ?? ""}` },
-    { tool: TRACE_TOOLS[4], note: `${words}-word brief` },
-  ];
-}
-
 const fmtMillions = (v: number) => `$${Number.isInteger(v) ? v : v.toFixed(1)}M`;
 
 /** The headline value with its breakdown bar. Each part opens its résumé source. */
@@ -715,74 +699,23 @@ export function ImpactPage() {
   const selectedRole = selected ? getRole(selected) : undefined;
   const [openMetric, setOpenMetric] = useState<string | null>(null);
 
-  // ---- Tailor this view. Presets replay locally on a timer; the finished
-  // view lives in the URL (?view=tpm) so it can be shared and survives back/forward.
-  const urlPersona = selected ? null : getPersona(params.get("view")) ?? null;
-  const [run, setRun] = useState<{ persona: Persona; step: number } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const timers = useRef<number[]>([]);
-  const clearTimers = () => {
-    timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-  };
-  useEffect(() => clearTimers, []);
-
-  const persona = run?.persona ?? urlPersona;
-  const phase: TailorPhase = run ? "running" : persona ? "done" : "idle";
-  const step = run ? run.step : persona ? TRACE_TOOLS.length : -1;
-  const showHighlights = !!persona && (phase === "done" || step >= 3);
-  const highlighted = showHighlights ? new Set(persona!.metricIds) : null;
-  const focusLayer = persona && (phase === "done" || step >= 4) ? persona.layer : null;
+  // ---- Tailor this view: presets, the live agent, and shared links (useTailor.ts)
+  const tailor = useTailor({
+    params,
+    setParams,
+    reduceMotion: !!reduceMotion,
+    onStart: () => setOpenMetric(null),
+  });
+  const highlighted = selected ? null : tailor.highlighted;
+  const focusLayer = selected ? null : tailor.focusLayer;
   const emphasisRoles = highlighted
     ? new Set(METRICS.filter((m) => highlighted.has(m.id)).map((m) => m.roleId as string))
     : null;
   const toneFor = (m: Metric): "neutral" | "matched" | "dimmed" =>
     highlighted ? (highlighted.has(m.id) ? "matched" : "dimmed") : "neutral";
 
-  const startRun = (p: Persona) => {
-    clearTimers();
-    setNotice(null);
-    setOpenMetric(null);
-    if (reduceMotion) {
-      setRun(null);
-      setParams({ view: p.id }, { replace: true });
-      return;
-    }
-    setParams({}, { replace: true });
-    setRun({ persona: p, step: 0 });
-    for (let i = 1; i <= TRACE_TOOLS.length; i++) {
-      timers.current.push(
-        window.setTimeout(() => {
-          if (i < TRACE_TOOLS.length) setRun({ persona: p, step: i });
-          else {
-            setRun(null);
-            setParams({ view: p.id }, { replace: true });
-          }
-        }, i * 600),
-      );
-    }
-  };
-  const describe = (text: string) => {
-    const p = matchPersona(text);
-    if (p) startRun(p);
-    else
-      setNotice(
-        text.trim()
-          ? "No close match yet. Pick the nearest option below, or mention architecture, AI, product, or logistics."
-          : "Describe your role, or pick an option below.",
-      );
-  };
-  const resetTailor = () => {
-    clearTimers();
-    setRun(null);
-    setNotice(null);
-    setParams({}, { replace: true });
-  };
-
   const selectRole = (id: RoleId | null) => {
-    clearTimers();
-    setRun(null);
-    setNotice(null);
+    tailor.clear();
     setOpenMetric(null);
     setParams(id ? { role: id } : {}, { replace: true });
   };
@@ -843,14 +776,14 @@ export function ImpactPage() {
       <section className="u-shell pb-14 sm:pb-20">
         <motion.div {...rise()} className="mb-4">
           <TailorBar
-            persona={persona}
-            phase={phase}
-            step={step}
-            steps={traceSteps(persona)}
-            notice={notice}
-            onPick={startRun}
-            onDescribe={describe}
-            onReset={resetTailor}
+            activePreset={tailor.view?.presetId ?? null}
+            phase={tailor.phase}
+            steps={tailor.steps}
+            brief={tailor.view?.brief ?? null}
+            notice={tailor.notice}
+            onPick={tailor.pick}
+            onDescribe={tailor.describe}
+            onReset={tailor.reset}
           />
         </motion.div>
         <motion.div {...rise()}>
