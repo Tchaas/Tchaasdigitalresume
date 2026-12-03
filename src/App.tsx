@@ -17,6 +17,7 @@ import { ResearchPage } from "./components/ResearchPage";
 import { ImpactPage } from "./components/ImpactPage";
 import { COMPETENCIES, SKILLS, SKILL_EXPERIENCES } from "./data/skills";
 import { AskAI, isAskAIEnabled, openAskAI } from "./components/AskAI";
+import { SignalBackground } from "./components/background/SignalBackground";
 
 /* ============================================================
    DATA
@@ -123,6 +124,8 @@ function OverviewPage() {
               "radial-gradient(ellipse 80% 60% at 30% 0%, #000 40%, transparent 100%)",
           }}
         />
+        {/* Signal network (three.js) fades in over the grid once loaded */}
+        <SignalBackground />
 
         <div className="u-shell relative pb-16 pt-14 sm:pb-24 sm:pt-20">
           <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
@@ -165,8 +168,8 @@ function OverviewPage() {
                 With 8+ years in product management and business analysis, my work spans
                 capability modeling, data architecture, and solution design. I reduced
                 demand intake processing time by 40% and manual analysis by 50% through AI
-                automation. My project portfolio contributed an estimated $118M in strategic
-                value in FY25. I hold an MBA and am completing an MS in
+                automation. My architectural direction delivered or enabled approximately $118M
+                in FY25 business value. I hold an MBA and am completing an MS in
                 Computer Science at Georgia Tech, with anticipated graduation in 2027.
               </motion.p>
 

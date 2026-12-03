@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronDown, Quote, Sparkles, X } from "lucide-react";
 import { NavLink, useSearchParams } from "react-router-dom";
 import { isAskAIEnabled, openAskAI } from "./AskAI";
+import { CountUp } from "./CountUp";
+import { SignalLine } from "./SignalPulse";
+import { SignalBackground } from "./background/SignalBackground";
+import { TailorBar, type TailorPhase, type TraceStep } from "./impact/TailorBar";
+import { getPersona, matchPersona, type LayerId, type Persona } from "../data/personas";
 import { ROLES, type Role } from "../data/experience";
 import { FRAMEWORK_LAYERS } from "../data/framework";
 import {
@@ -86,9 +91,12 @@ function SourceQuote({ roleId, quote }: { roleId: string; quote: string }) {
 function CareerTimeline({
   selected,
   onSelect,
+  emphasis,
 }: {
   selected: RoleId | null;
   onSelect: (id: RoleId | null) => void;
+  /** roles behind the tailored highlights; others dim (All-roles view only) */
+  emphasis: Set<string> | null;
 }) {
   const chronological = useMemo(() => [...ROLES].reverse(), []);
   const spans = chronological.map((r) => ({ role: r, ...parsePeriod(r.period) }));
@@ -114,7 +122,7 @@ function CareerTimeline({
       <div className="relative mt-5 hidden sm:block" aria-hidden="true">
         <div className="relative h-3">
           {spans.map(({ role, start, end }) => {
-            const isOn = selected === null || selected === role.id;
+            const isOn = selected === null ? !emphasis || emphasis.has(role.id) : selected === role.id;
             return (
               <button
                 key={role.id}
@@ -122,7 +130,7 @@ function CareerTimeline({
                 tabIndex={-1}
                 title={`${role.title}, ${role.company}`}
                 onClick={() => onSelect(selected === role.id ? null : (role.id as RoleId))}
-                className="absolute inset-y-0 rounded-sm transition-opacity duration-200"
+                className="absolute inset-y-0 rounded-sm transition-[background-color] duration-500"
                 style={{
                   left: `calc(${((start - min) / total) * 100}% + 1px)`,
                   width: `calc(${((end - start) / total) * 100}% - 2px)`,
@@ -132,6 +140,11 @@ function CareerTimeline({
             );
           })}
         </div>
+        <SignalLine
+          duration={7}
+          color="transparent"
+          className="pointer-events-none absolute! inset-x-0 top-1.5 z-[1]"
+        />
         <div className="relative mt-1.5 h-4">
           {yearTicks.map((y) => (
             <span
@@ -166,13 +179,14 @@ function CareerTimeline({
         </button>
         {chronological.map((r) => {
           const on = selected === r.id;
+          const faded = selected === null && emphasis !== null && !emphasis.has(r.id);
           return (
             <button
               key={r.id}
               type="button"
               aria-pressed={on}
               onClick={() => onSelect(on ? null : (r.id as RoleId))}
-              className={`min-w-0 rounded border px-3 py-2 text-left transition-colors ${
+              className={`min-w-0 rounded border px-3 py-2 text-left transition-[color,border-color,opacity] duration-500 ${faded ? "opacity-45" : ""} ${
                 on
                   ? "border-[var(--color-signal-500)] bg-[var(--color-signal-500)]/15 text-[var(--color-bone)]"
                   : "border-[var(--color-line)] text-[var(--color-fog)] hover:border-[var(--color-line-strong)]"
@@ -272,27 +286,39 @@ function MetricTile({
   open,
   onToggle,
   showRole,
+  tone = "neutral",
 }: {
   metric: Metric;
   open: boolean;
   onToggle: () => void;
   showRole: boolean;
+  tone?: "neutral" | "matched" | "dimmed";
 }) {
   const role = getRole(metric.roleId);
+  const matched = tone === "matched";
   return (
     <button
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className={`u-card flex h-full w-full flex-col p-4 text-left transition-colors sm:p-5 ${
-        open
+      className={`u-card relative flex h-full w-full flex-col p-4 text-left transition-[background-color,border-color,opacity,transform] duration-[450ms] sm:p-5 ${
+        open || matched
           ? "border-[var(--color-signal-500)] bg-[var(--color-ink-700)]"
           : "hover:border-[var(--color-line-strong)] hover:bg-[var(--color-ink-700)]"
-      }`}
+      } ${matched ? "-translate-y-[3px]" : ""} ${tone === "dimmed" ? "opacity-40 hover:opacity-100 focus-visible:opacity-100" : ""}`}
     >
-      <span className="min-h-[2.6em] text-sm leading-snug text-[var(--color-fog)]">{metric.label}</span>
+      <span
+        className={`u-mono absolute right-3 top-3 text-[0.5625rem] uppercase tracking-[0.12em] text-[var(--color-signal-400)] transition-opacity duration-300 ${
+          matched ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {matched ? "Matched" : ""}
+      </span>
+      <span className="min-h-[2.6em] pr-12 text-sm leading-snug text-[var(--color-fog)]">{metric.label}</span>
       <span className="mt-2 flex items-baseline gap-2">
-        <span className="text-[2rem] font-semibold leading-none text-[var(--color-bone)]">{metric.value}</span>
+        <span className="text-[2rem] font-semibold leading-none text-[var(--color-bone)]">
+          <CountUp value={metric.value} duration={1} />
+        </span>
         <QualifierBadge q={metric.qualifier} />
       </span>
       <span className="mt-2 flex-1 text-xs leading-snug text-[var(--color-dim)]">
@@ -313,7 +339,7 @@ function MetricTile({
    Framework with evidence (accordion per item)
    ============================================================ */
 
-function FrameworkEvidence({ selected }: { selected: RoleId | null }) {
+function FrameworkEvidence({ selected, focus }: { selected: RoleId | null; focus: LayerId | null }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const items = FRAMEWORK_EVIDENCE.filter((e) => (selected ? e.roleId === selected : e.featured));
   const key = (e: Evidence) => `${e.layerId}:${e.roleId}:${e.quote}`;
@@ -323,11 +349,15 @@ function FrameworkEvidence({ selected }: { selected: RoleId | null }) {
       {FRAMEWORK_LAYERS.map((layer, i) => {
         const isLast = i === FRAMEWORK_LAYERS.length - 1;
         const evidence = items.filter((e) => e.layerId === layer.id);
+        const focused = focus === layer.id;
         return (
           <li
             key={layer.id}
-            className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 px-4 py-4 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-x-4 sm:px-5 ${
+            aria-current={focused ? "true" : undefined}
+            className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 px-4 py-4 transition-[background-color,opacity] duration-500 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-x-4 sm:px-5 ${
               i > 0 ? "border-t border-[var(--color-line)]" : ""
+            } ${focused ? (isLast ? "bg-[var(--color-brass-500)]/10" : "bg-[var(--color-signal-500)]/10") : ""} ${
+              focus && !focused ? "opacity-55" : ""
             }`}
           >
             <span
@@ -545,6 +575,135 @@ function DisciplineChart({ selected }: { selected: RoleId | null }) {
 }
 
 /* ============================================================
+   Tailor trace + headline card
+   ============================================================ */
+
+/** The tool calls the agent makes, in order (same names the live agent will use). */
+const TRACE_TOOLS = ["read_profile", "set_role_filter", "highlight_metrics", "focus_framework_layer", "compose_brief"];
+
+function traceSteps(p: Persona | null): TraceStep[] {
+  if (!p) return TRACE_TOOLS.map((tool) => ({ tool, note: "" }));
+  const roles = new Set(METRICS.filter((m) => p.metricIds.includes(m.id)).map((m) => m.roleId));
+  const layer = FRAMEWORK_LAYERS.find((l) => l.id === p.layer);
+  const words = p.brief.split(/\s+/).length;
+  return [
+    { tool: TRACE_TOOLS[0], note: `${ROLES.length} roles, ${METRICS.length} metrics` },
+    { tool: TRACE_TOOLS[1], note: `All roles · highlights span ${roles.size} ${roles.size === 1 ? "role" : "roles"}` },
+    { tool: TRACE_TOOLS[2], note: `${p.metricIds.length} metrics · ${p.chip}` },
+    { tool: TRACE_TOOLS[3], note: `${p.layer} · ${layer?.name ?? ""}` },
+    { tool: TRACE_TOOLS[4], note: `${words}-word brief` },
+  ];
+}
+
+const fmtMillions = (v: number) => `$${Number.isInteger(v) ? v : v.toFixed(1)}M`;
+
+/** The headline value with its breakdown bar. Each part opens its résumé source. */
+function HeadlineCard({
+  metric,
+  open,
+  onToggle,
+  tone,
+}: {
+  metric: Metric;
+  open: boolean;
+  onToggle: () => void;
+  tone: "neutral" | "matched" | "dimmed";
+}) {
+  const reduceMotion = useReducedMotion();
+  const barRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(barRef, { once: true, amount: 0.6 });
+  const grown = inView || !!reduceMotion;
+  const [seg, setSeg] = useState<string | null>(null);
+  const parts = metric.breakdown ?? [];
+  const total = parts.reduce((n, p) => n + p.value, 0);
+  const active = parts.find((p) => p.id === seg);
+  const company = getRole(metric.roleId)?.company;
+
+  return (
+    <div
+      className={`u-card flex flex-col border-l-2 border-l-[var(--color-brass-500)] p-6 transition-[background-color,border-color,opacity] duration-[450ms] sm:p-7 ${
+        open || tone === "matched" ? "border-[var(--color-brass-500)]/60 bg-[var(--color-ink-700)]" : ""
+      } ${tone === "dimmed" ? "opacity-40 hover:opacity-100 focus-within:opacity-100" : ""}`}
+    >
+      <span className="u-eyebrow block" style={{ color: "var(--color-brass-400)" }}>
+        Headline · {company}
+      </span>
+      <span className="mt-4 flex flex-wrap items-baseline gap-3">
+        <span className="text-[clamp(3rem,9vw,4.5rem)] font-semibold leading-none tracking-tight text-[var(--color-bone)]">
+          <CountUp value={metric.value} />
+        </span>
+        <QualifierBadge q={metric.qualifier} />
+      </span>
+      <span className="mt-3 block text-base text-[var(--color-bone)]">{metric.label}</span>
+      <span className="mt-1 block text-sm text-[var(--color-dim)]">{metric.context}</span>
+
+      <div
+        ref={barRef}
+        role="img"
+        aria-label={parts.map((p) => `${fmtMillions(p.value)} ${p.label.toLowerCase()}`).join(", ")}
+        className="mt-6 flex h-3 gap-[2px] overflow-hidden rounded-sm bg-[var(--color-ink-700)]"
+      >
+        {parts.map((p, i) => (
+          <span
+            key={p.id}
+            className="block h-full"
+            style={{
+              width: grown ? `${(p.value / total) * 100}%` : "0%",
+              background: p.tone === "brass" ? "var(--color-brass-500)" : "var(--color-signal-500)",
+              transition: reduceMotion ? undefined : `width 1.2s cubic-bezier(0.22,1,0.36,1) ${0.25 + i * 0.1}s`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-4">
+        {parts.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-expanded={seg === p.id}
+            onClick={() => setSeg(seg === p.id ? null : p.id)}
+            className="flex flex-col items-start justify-start border-t-2 pt-2.5 text-left transition-colors hover:bg-white/[0.03]"
+            style={{ borderColor: p.tone === "brass" ? "var(--color-brass-500)" : "var(--color-signal-500)" }}
+          >
+            <span className="block font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--color-bone)]">
+              {fmtMillions(p.value)}
+            </span>
+            <span className="block text-sm text-[var(--color-fog)]">{p.label}</span>
+            <span className="block text-xs text-[var(--color-dim)]">{p.scope}</span>
+          </button>
+        ))}
+      </div>
+      <AnimatePresence initial={false}>
+        {active && (
+          <motion.div
+            key={active.id}
+            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="overflow-hidden"
+          >
+            <div className="pt-4">
+              <SourceQuote roleId={metric.roleId} quote={active.quote} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="u-mono mt-6 inline-flex min-h-10 items-center gap-1 self-start text-[0.625rem] uppercase tracking-[0.11em] text-[var(--color-signal-400)]"
+      >
+        {open ? "Hide details" : "Skills and source"}
+        <ChevronDown className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+/* ============================================================
    PAGE
    ============================================================ */
 
@@ -556,7 +715,74 @@ export function ImpactPage() {
   const selectedRole = selected ? getRole(selected) : undefined;
   const [openMetric, setOpenMetric] = useState<string | null>(null);
 
+  // ---- Tailor this view. Presets replay locally on a timer; the finished
+  // view lives in the URL (?view=tpm) so it can be shared and survives back/forward.
+  const urlPersona = selected ? null : getPersona(params.get("view")) ?? null;
+  const [run, setRun] = useState<{ persona: Persona; step: number } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const timers = useRef<number[]>([]);
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  };
+  useEffect(() => clearTimers, []);
+
+  const persona = run?.persona ?? urlPersona;
+  const phase: TailorPhase = run ? "running" : persona ? "done" : "idle";
+  const step = run ? run.step : persona ? TRACE_TOOLS.length : -1;
+  const showHighlights = !!persona && (phase === "done" || step >= 3);
+  const highlighted = showHighlights ? new Set(persona!.metricIds) : null;
+  const focusLayer = persona && (phase === "done" || step >= 4) ? persona.layer : null;
+  const emphasisRoles = highlighted
+    ? new Set(METRICS.filter((m) => highlighted.has(m.id)).map((m) => m.roleId as string))
+    : null;
+  const toneFor = (m: Metric): "neutral" | "matched" | "dimmed" =>
+    highlighted ? (highlighted.has(m.id) ? "matched" : "dimmed") : "neutral";
+
+  const startRun = (p: Persona) => {
+    clearTimers();
+    setNotice(null);
+    setOpenMetric(null);
+    if (reduceMotion) {
+      setRun(null);
+      setParams({ view: p.id }, { replace: true });
+      return;
+    }
+    setParams({}, { replace: true });
+    setRun({ persona: p, step: 0 });
+    for (let i = 1; i <= TRACE_TOOLS.length; i++) {
+      timers.current.push(
+        window.setTimeout(() => {
+          if (i < TRACE_TOOLS.length) setRun({ persona: p, step: i });
+          else {
+            setRun(null);
+            setParams({ view: p.id }, { replace: true });
+          }
+        }, i * 600),
+      );
+    }
+  };
+  const describe = (text: string) => {
+    const p = matchPersona(text);
+    if (p) startRun(p);
+    else
+      setNotice(
+        text.trim()
+          ? "No close match yet. Pick the nearest option below, or mention architecture, AI, product, or logistics."
+          : "Describe your role, or pick an option below.",
+      );
+  };
+  const resetTailor = () => {
+    clearTimers();
+    setRun(null);
+    setNotice(null);
+    setParams({}, { replace: true });
+  };
+
   const selectRole = (id: RoleId | null) => {
+    clearTimers();
+    setRun(null);
+    setNotice(null);
     setOpenMetric(null);
     setParams(id ? { role: id } : {}, { replace: true });
   };
@@ -598,21 +824,37 @@ export function ImpactPage() {
   return (
     <div className="bg-[var(--color-ink-950)]">
       {/* header */}
-      <section className="u-shell pt-14 pb-8 sm:pt-20 sm:pb-10">
+      <section className="relative overflow-hidden">
+        <SignalBackground intensity={0.6} />
+        <div className="u-shell relative pt-14 pb-8 sm:pt-20 sm:pb-10">
         <motion.div {...rise()}>
           <p className="u-eyebrow u-eyebrow-accent mb-4">Impact</p>
           <h1 className="u-display max-w-[16ch] text-[clamp(2.25rem,7vw,4.25rem)]">Measured outcomes</h1>
           <p className="mt-6 max-w-[62ch] text-lg text-[var(--color-fog)]">
             The numbers behind a career that runs from test automation in 2015 to enterprise
-            architecture at FedEx today. Filter by role, then open any number to see the
-            résumé line it comes from.
+            architecture at FedEx today. Tell the page who you are, or filter by role, then
+            open any number to see the résumé line it comes from.
           </p>
+          <SignalLine duration={6} className="mt-10" />
         </motion.div>
+        </div>
       </section>
 
       <section className="u-shell pb-14 sm:pb-20">
+        <motion.div {...rise()} className="mb-4">
+          <TailorBar
+            persona={persona}
+            phase={phase}
+            step={step}
+            steps={traceSteps(persona)}
+            notice={notice}
+            onPick={startRun}
+            onDescribe={describe}
+            onReset={resetTailor}
+          />
+        </motion.div>
         <motion.div {...rise()}>
-          <CareerTimeline selected={selected} onSelect={selectRole} />
+          <CareerTimeline selected={selected} onSelect={selectRole} emphasis={emphasisRoles} />
         </motion.div>
 
         {/* selected-role context */}
@@ -644,7 +886,15 @@ export function ImpactPage() {
 
         {/* metrics */}
         {hero ? (
-          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,2.1fr)]">
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,2.1fr)] lg:items-start">
+            {hero.breakdown ? (
+              <HeadlineCard
+                metric={hero}
+                open={openMetric === hero.id}
+                onToggle={() => setOpenMetric(openMetric === hero.id ? null : hero.id)}
+                tone={toneFor(hero)}
+              />
+            ) : (
             <button
               type="button"
               aria-expanded={openMetric === hero.id}
@@ -674,6 +924,7 @@ export function ImpactPage() {
                 />
               </span>
             </button>
+            )}
 
             {tiles.length > 0 ? (
               <ul className="grid auto-rows-fr grid-cols-2 gap-4 md:grid-cols-4">
@@ -684,6 +935,7 @@ export function ImpactPage() {
                       open={openMetric === m.id}
                       onToggle={() => setOpenMetric(openMetric === m.id ? null : m.id)}
                       showRole={!selected}
+                      tone={toneFor(m)}
                     />
                   </li>
                 ))}
@@ -739,7 +991,7 @@ export function ImpactPage() {
                 ? `How the ${selectedRole.title} role at ${selectedRole.company} touched each layer. Open an item to see its source.`
                 : "Each layer of my operating framework, with what it produced. Open an item to see its source."}
             </p>
-            <FrameworkEvidence selected={selected} />
+            <FrameworkEvidence selected={selected} focus={focusLayer} />
           </motion.div>
 
           <motion.div {...rise(0.08)} className="flex flex-col gap-4">

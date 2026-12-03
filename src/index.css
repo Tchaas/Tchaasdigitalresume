@@ -301,7 +301,35 @@
    MOTION
    ============================================================ */
 
+/* Signal pulse: the site's signature motion. A dot travels along a line
+   that means "flow" (see SignalPulse.tsx). Never on numbers or buttons. */
+@keyframes signal-x {
+  0%   { left: 0%;   opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+@keyframes signal-y {
+  0%   { top: 0%;   opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+.u-signal-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -3.5px 0 0 -4px;
+  border-radius: 9999px;
+  background: var(--color-signal-400);
+  box-shadow: 0 0 12px var(--color-signal-500);
+  pointer-events: none;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .u-signal-dot { display: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
