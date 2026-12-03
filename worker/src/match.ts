@@ -8,7 +8,8 @@
  * the page sees it. Progress is streamed as Server-Sent Events.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { ROLES } from "../../src/data/experience";
+import { EVIDENCE_IDS, EVIDENCE_SOURCES } from "../../src/data/evidence";
+import { trimWords } from "./tailor";
 
 export const MATCH_MODEL = "claude-sonnet-5-5";
 const MAX_TURNS = 3;
@@ -16,13 +17,15 @@ const MAX_URL = 250; // web fetch refuses longer URLs
 const MAX_TEXT = 6000;
 const MIN_TEXT = 80;
 
-const ROLE_IDS = ROLES.map((r) => r.id);
+/** Jobs, degrees and ventures the evidence may cite (src/data/evidence.ts). */
+const SOURCE_IDS = EVIDENCE_IDS;
 const LEVELS = ["strong", "partial", "not_shown"] as const;
 export type Level = (typeof LEVELS)[number];
 
 /** Job sites that show postings only after sign-in: ask for pasted text instead of a wasted fetch. */
 const SIGN_IN_WALLS = ["linkedin.com", "indeed.com", "glassdoor.com", "ziprecruiter.com"];
 
+/** `roleIds` holds evidence source ids: jobs, degrees (edu-*) and ventures (venture-*). Name kept for compatibility. */
 export type MatchRequirement = { requirement: string; evidence: string; roleIds: string[]; level: Level };
 export type MatchReport = {
   roleTitle: string;
@@ -108,12 +111,16 @@ export const REPORT_TOOL: Anthropic.Tool = {
             requirement: { type: "string", description: "The posting's requirement, at most 12 words." },
             evidence: {
               type: "string",
-              description: "Matching evidence from the profile in one sentence, or exactly 'Not shown in the profile'.",
+              description: "Matching evidence from the profile in one sentence of at most 35 words, or exactly 'Not shown in the profile'.",
             },
-            role_ids: { type: "array", items: { type: "string", enum: ROLE_IDS } },
+            source_ids: {
+              type: "array",
+              description: "Ids from the evidence sources list (jobs, degrees, ventures) that the evidence comes from.",
+              items: { type: "string", enum: SOURCE_IDS },
+            },
             level: { type: "string", enum: [...LEVELS] },
           },
-          required: ["requirement", "evidence", "role_ids", "level"],
+          required: ["requirement", "evidence", "source_ids", "level"],
           additionalProperties: false,
         },
       },
@@ -151,13 +158,17 @@ export function matchSystem(profile: string): string {
 Steps:
 1. If you are given a link, fetch it once with web_fetch. If you are given text, read it.
 2. Pick the posting's 5 to 10 most important requirements, in the posting's order, in its own words (at most 12 words each).
-3. For each, find evidence in the profile below and rate it:
-   - strong: the profile shows this directly (name the role, and a number when there is one)
+3. For each, find evidence in the profile below — work experience, education, or ventures and board service — and rate it:
+   - strong: the profile shows this directly (name the role or degree, and a number when there is one)
    - partial: related or adjacent experience, not a direct match
    - not_shown: nothing in the profile covers it. Use the evidence "Not shown in the profile". Never call it a weakness.
 4. Call report_match once. That is your only output.
 
 Rules:
+- Cite the source of each piece of evidence with source_ids from this list:
+${EVIDENCE_SOURCES.map((e) => `  - ${e.id}: ${e.describe}`).join("\n")}
+- Degree requirements: a completed matching degree is strong. A matching degree still in progress is partial unless the posting accepts in-progress degrees; say "in progress, anticipated <year>".
+- Keep each evidence to one sentence of at most 35 words.
 - Use only facts from the profile. Never invent employers, dates, numbers, tools or opinions. Keep each number's qualifier (Approx., Estimated, Projected, Target).
 - State facts directly ("Led 50+ cross-functional working sessions at FedEx"), never "the profile cites". Refer to Tchaas by name or with they/them.
 - overall: one candid sentence. Recruiters value accuracy over enthusiasm. No scores or percentages.
@@ -190,11 +201,10 @@ export function checkReport(
     .map((r) => {
       const o = (r ?? {}) as Record<string, unknown>;
       const level = (LEVELS as readonly string[]).includes(String(o.level)) ? (o.level as Level) : "not_shown";
-      const roleIds = Array.isArray(o.role_ids)
-        ? [...new Set(o.role_ids.filter((x): x is string => typeof x === "string" && ROLE_IDS.includes(x)))]
-        : [];
-      const evidence = clean(o.evidence, 320);
-      // A claim with no role behind it is not evidence.
+      const ids = Array.isArray(o.source_ids) ? o.source_ids : Array.isArray(o.role_ids) ? o.role_ids : [];
+      const roleIds = [...new Set(ids.filter((x): x is string => typeof x === "string" && SOURCE_IDS.includes(x)))];
+      const evidence = trimWords(clean(o.evidence, 600), 340);
+      // A claim with no job, degree or venture behind it is not evidence.
       const supported = level !== "not_shown" && roleIds.length > 0 && evidence && !/^not shown/i.test(evidence);
       return {
         requirement: clean(o.requirement, 140),

@@ -4,10 +4,10 @@ import { checkMatchInput, checkReport, matchSystem, matchTools, REPORT_TOOL } fr
 import { trimWords } from "../src/tailor";
 
 const src = { kind: "text" } as const;
-const req = (requirement: string, level = "strong", role_ids = ["fedex-ba"], evidence = "Led 50+ sessions at FedEx.") => ({
+const req = (requirement: string, level = "strong", source_ids = ["fedex-ba"], evidence = "Led 50+ sessions at FedEx.") => ({
   requirement,
   evidence,
-  role_ids,
+  source_ids,
   level,
 });
 
@@ -144,4 +144,40 @@ test("Workday JSON is read into title and text; failures return null", async () 
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test("degrees and ventures count as evidence sources", () => {
+  const r = checkReport(
+    {
+      posting_found: true,
+      overall: "x",
+      requirements: [
+        req("BS or MS in CS or MIS", "strong", ["edu-msoe", "edu-gt"], "BS in Management Information Systems from MSOE; MS in Computer Science at Georgia Tech in progress."),
+        req("AI tooling", "strong", ["venture-novaone-technology"], "Used GitHub Copilot to build JavaScript at NovaOne Technology."),
+        req("Made-up school", "strong", ["edu-harvard"], "Harvard degree."),
+      ],
+      ask_me: [],
+    },
+    src,
+  );
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.deepEqual(r.report.requirements[0].roleIds, ["edu-msoe", "edu-gt"]);
+  assert.equal(r.report.requirements[0].level, "strong");
+  assert.deepEqual(r.report.requirements[1].roleIds, ["venture-novaone-technology"]);
+  assert.equal(r.report.requirements[2].level, "not_shown");
+});
+
+test("long evidence is trimmed at a word boundary", () => {
+  const long = "Business Architect at FedEx since Mar 2025 with solution architecture work across many initiatives and teams, ".repeat(5);
+  const r = checkReport({ posting_found: true, overall: "x", requirements: [req("A", "partial", ["fedex-ba"], long), req("B"), req("C")], ask_me: [] }, src);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  const e = r.report.requirements[0].evidence;
+  assert.ok(e.length <= 340 && e.endsWith("…") && !/\s\S{1,3}…$/.test(e.replace(/…$/, "x…")));
+});
+
+test("the prompt lists every evidence source id", () => {
+  const s = matchSystem("# Profile");
+  for (const id of ["fedex-ba", "edu-gt", "edu-msoe", "venture-novaone-technology"]) assert.ok(s.includes(`- ${id}:`), id);
 });

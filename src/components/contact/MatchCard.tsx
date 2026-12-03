@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, Link2, Mail, MessageSquare, RotateCcw } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { ROLES } from "../../data/experience";
+import { getEvidenceSource } from "../../data/evidence";
 import { MATCH_ENDPOINT, isAskAIEnabled, openAskAI } from "../AskAI";
 import { readEvents } from "../impact/useTailor";
 import { SignalLine } from "../SignalPulse";
@@ -104,9 +104,10 @@ const SAMPLE: Report = {
   source: { kind: "sample" },
 };
 
-const roleChip = (id: string) => {
-  const r = ROLES.find((x) => x.id === id);
-  return r ? `${r.company} · ${r.title.replace("Senior Business System Analyst / Product Owner", "Sr. BSA / PO")}` : id;
+/** Evidence chip: a job, degree or venture, linking to the page that shows it. */
+const sourceChip = (id: string) => {
+  const s = getEvidenceSource(id);
+  return s ? { label: s.label, route: s.route } : null;
 };
 
 function summaryText(r: Report) {
@@ -466,13 +467,16 @@ export function MatchCard() {
                       <span className="text-sm text-[var(--color-bone)]">{q.requirement}</span>
                       <span className="flex flex-col gap-1.5 text-sm text-[var(--color-fog)]">
                         {q.evidence}
-                        {q.roleIds.length > 0 && (
+                        {q.roleIds?.length > 0 && (
                           <span className="flex flex-wrap gap-1.5">
-                            {q.roleIds.map((id) => (
-                              <NavLink key={id} to="/experience" className="u-chip hover:text-[var(--color-bone)]">
-                                {roleChip(id)}
-                              </NavLink>
-                            ))}
+                            {q.roleIds.map((id) => {
+                              const chip = sourceChip(id);
+                              return chip ? (
+                                <NavLink key={id} to={chip.route} className="u-chip hover:text-[var(--color-bone)]">
+                                  {chip.label}
+                                </NavLink>
+                              ) : null;
+                            })}
                           </span>
                         )}
                       </span>
