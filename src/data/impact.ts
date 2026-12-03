@@ -19,7 +19,9 @@ export type Metric = {
   /** phrase that locates the source bullet */
   quote: string;
   /** shown as a badge so nothing is overstated */
-  qualifier?: "Estimated" | "Projected" | "Target";
+  qualifier?: "Approx." | "Estimated" | "Projected" | "Target";
+  /** ids of metrics that add up to this one, shown inside the headline card */
+  breakdown?: string[];
   skills: string[];
   /** shown in the "All roles" view */
   featured?: boolean;
@@ -33,13 +35,34 @@ export const METRICS: Metric[] = [
     id: "fy25-value",
     roleId: "fedex-ba",
     value: "$118M",
-    label: "Strategic value contributed, FY25",
-    context: "Portfolio of projects delivered as Business Architect",
-    quote: "estimated $118M",
-    qualifier: "Estimated",
+    label: "Business value delivered or enabled, FY25",
+    context: "Transportation Network and Labor domains",
+    quote: "approximately $118M",
+    qualifier: "Approx.",
+    breakdown: ["direct-savings", "enabled-value"],
     skills: ["Business Architecture", "Solution Design"],
     featured: true,
-    ask: "How did Tchaas's portfolio contribute an estimated $118M in strategic value to FedEx in FY25?",
+    ask: "How did Tchaas deliver or enable approximately $118M in FY25 business value at FedEx, and how does it split between direct savings and enabled value?",
+  },
+  {
+    id: "direct-savings",
+    roleId: "fedex-ba",
+    value: "$39.8M",
+    label: "Direct cost reduction & avoidance",
+    context: "Fleet Asset and Sortation, FY25",
+    quote: "$39.8M in direct cost reduction",
+    skills: ["Business Architecture", "Capability Modeling"],
+    ask: "What drove the $39.8M in direct cost reduction and avoidance across Fleet Asset and Sortation at FedEx?",
+  },
+  {
+    id: "enabled-value",
+    roleId: "fedex-ba",
+    value: "$78M",
+    label: "Enabled enterprise value",
+    context: "8 initiatives, FY25",
+    quote: "$78M in enabled enterprise value",
+    skills: ["Business Architecture", "Data Architecture"],
+    ask: "Which initiatives enabled $78M in enterprise value at FedEx, and what was Tchaas's architectural role in them?",
   },
   {
     id: "intake-40",
@@ -245,13 +268,16 @@ export type Evidence = {
 export const FRAMEWORK_EVIDENCE: Evidence[] = [
   // Business Architect
   { layerId: "L1", roleId: "fedex-ba", text: "12 executable solution concepts from enterprise goals", quote: "12 executable solution concepts", featured: true },
+  { layerId: "L2", roleId: "fedex-ba", text: "Architectural direction for Transportation Network and Labor domains", quote: "Transportation Network and Labor domains" },
   { layerId: "L2", roleId: "fedex-ba", text: "25+ process maps and capability models", quote: "25+ process maps", featured: true },
   { layerId: "L2", roleId: "fedex-ba", text: "15+ data sources in one architecture", quote: "15+ disparate data sources", featured: true },
   { layerId: "L3", roleId: "fedex-ba", text: "50+ cross-functional working sessions", quote: "50+ cross-functional working sessions", featured: true },
   { layerId: "L3", roleId: "fedex-ba", text: "Solution designs for 10+ initiatives", quote: "10+ initiatives" },
   { layerId: "L4", roleId: "fedex-ba", text: "Demand intake for 5 ARTs, 40% faster", quote: "processing time by 40%", featured: true },
   { layerId: "L4", roleId: "fedex-ba", text: "3 solutions bridging Express and Ground", quote: "3 major solutions" },
-  { layerId: "L5", roleId: "fedex-ba", text: "$118M estimated strategic value, FY25", quote: "estimated $118M", featured: true },
+  { layerId: "L5", roleId: "fedex-ba", text: "~$118M FY25 business value delivered or enabled", quote: "approximately $118M", featured: true },
+  { layerId: "L5", roleId: "fedex-ba", text: "$39.8M direct cost reduction and avoidance (Fleet Asset, Sortation)", quote: "$39.8M in direct cost reduction" },
+  { layerId: "L5", roleId: "fedex-ba", text: "$78M enabled enterprise value through 8 initiatives", quote: "$78M in enabled enterprise value" },
   { layerId: "L5", roleId: "fedex-ba", text: "Projected 25% fewer handling redundancies", quote: "redundancies by 25%" },
   // Senior Product Owner
   { layerId: "L2", roleId: "fedex-spo", text: "GAP analysis mapping processes to digital solutions", quote: "GAP analysis" },

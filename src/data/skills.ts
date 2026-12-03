@@ -117,7 +117,10 @@ export const SKILL_EXPERIENCES: Record<string, string[]> = {
   ],
 
   // --- Architecture & analysis ---
-  "Business Architecture": ["FedEx — Demand intake across 5 ARTs, aligned with enterprise strategy"],
+  "Business Architecture": [
+    "FedEx — Architectural direction across Transportation Network and Labor domains, delivering or enabling ~$118M in FY25 business value",
+    "FedEx — Demand intake across 5 ARTs, aligned with enterprise strategy",
+  ],
   "Capability Modeling": ["FedEx — 25+ process maps and capability models for current- and future-state operations"],
   "Data Architecture": ["FedEx — Scalable architecture integrating 15+ disparate data sources"],
   "AI Agent Automation": [
