@@ -28,7 +28,7 @@ ${p.headline}
 ${p.summary}
 In the field since ${p.careerStart}.
 Availability: ${p.availability.status} — ${p.availability.roles.join(", ")}. ${p.availability.arrangements}.
-Contact: email ${p.contact.email} · LinkedIn ${p.contact.linkedin} · GitHub ${p.contact.github} · Website ${p.contact.website} (résumé PDF and Word downloads there).`,
+Contact: email ${p.contact.email} · LinkedIn ${p.contact.linkedin} · GitHub ${p.contact.github} · Website ${p.contact.website} (résumé PDF download there).`,
   );
 
   sections.push(
@@ -48,7 +48,7 @@ Focus areas: ${r.tags.join(", ")}`,
   );
 
   sections.push(
-    `## Key metrics and their source (qualifiers matter: say "estimated", "projected", or "target" exactly as marked)
+    `## Key metrics and their source (qualifiers matter: say "approximately", "estimated", "projected", or "target" exactly as marked)
 ${METRICS.map((m) => {
   const role = getRole(m.roleId);
   const src = findSourceBullet(m.roleId, m.quote);

@@ -165,8 +165,8 @@ function OverviewPage() {
                 With 8+ years in product management and business analysis, my work spans
                 capability modeling, data architecture, and solution design. I reduced
                 demand intake processing time by 40% and manual analysis by 50% through AI
-                automation. My project portfolio contributed an estimated $118M in strategic
-                value in FY25. I hold an MBA and am completing an MS in
+                automation. In FY25, I delivered or enabled approximately $118M in business
+                value across FedEx's Transportation Network and Labor domains. I hold an MBA and am completing an MS in
                 Computer Science at Georgia Tech, with anticipated graduation in 2027.
               </motion.p>
 
@@ -183,20 +183,12 @@ function OverviewPage() {
                 )}
                 <a
                   className="u-btn"
-                  href="/TchaasHAlexanderWright_Resume.pdf?v=20261006"
+                  href="/TchaasHAlexanderWright_Resume.pdf?v=20261203"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                   Résumé PDF
-                </a>
-                <a
-                  className="u-btn"
-                  href="/TchaasHAlexanderWright_Resume.docx?v=20261006"
-                  download="TchaasHAlexanderWright_Resume.docx"
-                >
-                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Résumé Word
                 </a>
                 <a
                   className="u-btn"

@@ -566,6 +566,10 @@ export function ImpactPage() {
     ? roleMetrics[0]
     : METRICS.find((m) => m.id === HEADLINE_METRIC_ID);
   const tiles = roleMetrics.filter((m) => m !== hero);
+  // The headline card shows its parts only when they aren't already tiles.
+  const heroParts = (selected ? [] : (hero?.breakdown ?? []))
+    .map((id) => METRICS.find((m) => m.id === id))
+    .filter((m): m is Metric => Boolean(m));
   // Only show a detail that belongs to what's on screen (the role can also
   // change via the URL or back button, not just the filter buttons).
   const detail = METRICS.find((m) => m.id === openMetric && roleMetrics.includes(m));
@@ -665,6 +669,19 @@ export function ImpactPage() {
                 </span>
                 <span className="mt-3 block text-base text-[var(--color-bone)]">{hero.label}</span>
                 <span className="mt-1 block text-sm text-[var(--color-dim)]">{hero.context}</span>
+                {heroParts.length > 0 && (
+                  <span className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--color-line)] pt-4">
+                    {heroParts.map((p) => (
+                      <span key={p.id} className="block">
+                        <span className="block text-xl font-semibold leading-none text-[var(--color-bone)]">
+                          {p.value}
+                        </span>
+                        <span className="mt-1.5 block text-xs leading-snug text-[var(--color-fog)]">{p.label}</span>
+                        <span className="block text-xs leading-snug text-[var(--color-dim)]">{p.context}</span>
+                      </span>
+                    ))}
+                  </span>
+                )}
               </span>
               <span className="u-mono mt-6 inline-flex items-center gap-1 text-[0.625rem] uppercase tracking-[0.11em] text-[var(--color-signal-400)]">
                 {openMetric === hero.id ? "Hide source" : "See the source"}
