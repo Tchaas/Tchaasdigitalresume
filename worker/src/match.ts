@@ -234,6 +234,74 @@ const needsTextFor = (code?: string) =>
   (code && NEEDS_TEXT[code]) || "That link couldn't be read. Paste the job description instead.";
 
 /* ------------------------------------------------------------
+   Workday: postings render in the browser, so a page fetch sees only a
+   teaser. Every Workday careers site also serves the posting as JSON at
+   /wday/cxs/<tenant>/<site>/job/<path>; read that directly instead.
+   ------------------------------------------------------------ */
+
+const WORKDAY_HOST = /^([a-z0-9-]+)\.wd\d+\.myworkdayjobs\.com$/i;
+
+/** The Workday JSON endpoint for a posting link, or null if it isn't one. */
+export function workdayCxsUrl(link: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(link);
+  } catch {
+    return null;
+  }
+  const m = u.protocol === "https:" ? u.hostname.match(WORKDAY_HOST) : null;
+  if (!m) return null;
+  const parts = u.pathname.split("/").filter(Boolean);
+  if (parts[0] && /^[a-z]{2}(-[A-Z]{2})?$/.test(parts[0])) parts.shift(); // locale, e.g. en-US
+  const jobAt = parts.indexOf("job");
+  if (jobAt !== 1 || parts.length < 3) return null; // <site>/job/<path…>
+  const [site, , ...rest] = parts;
+  return `https://${u.hostname}/wday/cxs/${m[1].toLowerCase()}/${site}/job/${rest.join("/")}`;
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", bull: "•" };
+
+/** Posting HTML to readable plain text (lists and paragraphs kept as lines). */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*br\s*\/?>/gi, "\n")
+    .replace(/<\s*li[^>]*>/gi, "\n- ")
+    .replace(/<\s*\/\s*(p|div|li|ul|ol|h[1-6])\s*>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&([a-z]+);/gi, (all, name) => ENTITIES[name.toLowerCase()] ?? all)
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/\n+- /g, "\n- ") // list items on consecutive lines
+    .trim();
+}
+
+/** Read a Workday posting through its JSON endpoint. Null on any failure (the page fetch is tried instead). */
+export async function fetchWorkday(cxs: string): Promise<{ title: string; text: string } | null> {
+  try {
+    const res = await fetch(cxs, {
+      headers: { Accept: "application/json", "User-Agent": "tchaasawright.com job matcher" },
+      redirect: "manual", // never follow a redirect off Workday
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { jobPostingInfo?: Record<string, unknown> };
+    const info = data.jobPostingInfo ?? {};
+    const title = typeof info.title === "string" ? info.title : "";
+    const body = typeof info.jobDescription === "string" ? htmlToText(info.jobDescription) : "";
+    if (!title || body.length < 200) return null;
+    const where = typeof info.location === "string" ? info.location : "";
+    const text = [title, where, "", body].filter((l, i) => l || i === 2).join("\n").slice(0, 15000);
+    return { title: title.slice(0, 120), text };
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------
    Route
    ------------------------------------------------------------ */
 
@@ -252,21 +320,39 @@ export function handleMatch(
       const system: Anthropic.TextBlockParam[] = [
         { type: "text", text: matchSystem(profile), cache_control: { type: "ephemeral" } },
       ];
-      const messages: Anthropic.MessageParam[] = [
-        {
-          role: "user",
-          content:
-            input.mode === "url"
-              ? `Here is the job posting link: ${input.url}`
-              : `Here is the job posting:\n<posting>\n${input.text.replace(/<\/?posting>/gi, "")}\n</posting>`,
-        },
-      ];
       let source: MatchReport["source"] = input.mode === "url" ? { kind: "url", url: input.url, title: "" } : { kind: "text" };
       let fetchError: string | undefined;
       let fetched = input.mode === "text";
       let done = false;
+      // What Claude reads: the link (Claude fetches it) or posting text.
+      let mode: MatchInput["mode"] = input.mode;
+      let postingText = input.mode === "text" ? input.text : "";
 
-      send(input.mode === "url" ? { type: "step", step: "fetch", status: "active", note: "Opening the posting" } : { type: "step", step: "read", status: "done", note: "Read the pasted posting" });
+      if (input.mode === "url") {
+        send({ type: "step", step: "fetch", status: "active", note: "Opening the posting" });
+        const cxs = workdayCxsUrl(input.url);
+        const wd = cxs ? await fetchWorkday(cxs) : null;
+        if (wd) {
+          mode = "text";
+          postingText = wd.text;
+          fetched = true;
+          source = { kind: "url", url: input.url, title: wd.title };
+          send({ type: "step", step: "fetch", status: "done", note: `Read “${wd.title}”` });
+          send({ type: "step", step: "analyze", status: "active", note: "Mapping requirements to the résumé" });
+        }
+      } else {
+        send({ type: "step", step: "read", status: "done", note: "Read the pasted posting" });
+      }
+
+      const messages: Anthropic.MessageParam[] = [
+        {
+          role: "user",
+          content:
+            mode === "url"
+              ? `Here is the job posting link: ${input.mode === "url" ? input.url : ""}`
+              : `Here is the job posting:\n<posting>\n${postingText.replace(/<\/?posting>/gi, "")}\n</posting>`,
+        },
+      ];
 
       try {
         for (let turn = 0; turn < MAX_TURNS && !done; turn++) {
@@ -275,7 +361,7 @@ export function handleMatch(
             max_tokens: 4000,
             output_config: { effort: "medium" },
             system,
-            tools: matchTools(input.mode),
+            tools: matchTools(mode),
             // Sonnet 5.5 rejects forced tool_choice; strict tools + prompting keep it on track.
             tool_choice: { type: "auto" },
             messages,
@@ -335,7 +421,7 @@ export function handleMatch(
               type: "needs_text",
               message: fetchError
                 ? needsTextFor(fetchError)
-                : input.mode === "url"
+                : mode === "url"
                   ? "I couldn't find a job posting on that page. Paste the job description instead."
                   : "That doesn't look like a job posting. Paste the role's description and requirements.",
             });

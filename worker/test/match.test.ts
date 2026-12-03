@@ -98,3 +98,50 @@ test("tailor reasons are trimmed at a word boundary", () => {
   const t = trimWords(long, 80);
   assert.ok(t.length <= 80 && t.endsWith("…") && !t.includes("lea…"));
 });
+
+import { fetchWorkday, htmlToText, workdayCxsUrl } from "../src/match";
+
+test("Workday links map to the posting's JSON endpoint", () => {
+  const link =
+    "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/California---San-Francisco/Applied-AI-Architect---Consumer-Business-Services_JR369157?source=LinkedIn_Jobs";
+  assert.equal(
+    workdayCxsUrl(link),
+    "https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/job/California---San-Francisco/Applied-AI-Architect---Consumer-Business-Services_JR369157",
+  );
+  assert.equal(
+    workdayCxsUrl("https://nvidia.wd5.myworkdayjobs.com/en-US/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Engineer_JR1"),
+    "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Engineer_JR1",
+  );
+  assert.equal(workdayCxsUrl("https://boards.greenhouse.io/acme/jobs/1"), null);
+  assert.equal(workdayCxsUrl("https://salesforce.wd12.myworkdayjobs.com/External_Career_Site"), null);
+  assert.equal(workdayCxsUrl("https://evil.example/salesforce.wd12.myworkdayjobs.com/x/job/y"), null);
+  assert.equal(workdayCxsUrl("https://myworkdayjobs.com.evil.example/x/job/y"), null);
+});
+
+test("posting HTML becomes readable text", () => {
+  const t = htmlToText(
+    "<p><b>What You&#39;ll Do</b></p><ul><li>Lead &amp; ship</li><li>Partner&nbsp;with sales</li></ul><script>x()</script><p>Pay: $1&ndash;2</p>",
+  );
+  assert.equal(t, "What You'll Do\n- Lead & ship\n- Partner with sales\n\nPay: $1–2");
+});
+
+test("Workday JSON is read into title and text; failures return null", async () => {
+  const real = globalThis.fetch;
+  const desc = `<p>About the role</p><ul>${"<li>Own enterprise AI architecture across many teams</li>".repeat(6)}</ul>`;
+  try {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ jobPostingInfo: { title: "Applied AI Architect", location: "San Francisco", jobDescription: desc } }), {
+        headers: { "Content-Type": "application/json" },
+      })) as typeof fetch;
+    const got = await fetchWorkday("https://x.wd1.myworkdayjobs.com/wday/cxs/x/s/job/a");
+    assert.ok(got && got.title === "Applied AI Architect" && got.text.startsWith("Applied AI Architect\nSan Francisco\n\nAbout the role"));
+
+    globalThis.fetch = (async () => new Response("", { status: 302, headers: { Location: "https://elsewhere.example" } })) as typeof fetch;
+    assert.equal(await fetchWorkday("https://x.wd1.myworkdayjobs.com/wday/cxs/x/s/job/a"), null);
+
+    globalThis.fetch = (async () => new Response(JSON.stringify({ jobPostingInfo: { title: "T", jobDescription: "<p>short</p>" } }))) as typeof fetch;
+    assert.equal(await fetchWorkday("https://x.wd1.myworkdayjobs.com/wday/cxs/x/s/job/a"), null);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
