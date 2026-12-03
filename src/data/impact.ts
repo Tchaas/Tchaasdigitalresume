@@ -19,12 +19,25 @@ export type Metric = {
   /** phrase that locates the source bullet */
   quote: string;
   /** shown as a badge so nothing is overstated */
-  qualifier?: "Estimated" | "Projected" | "Target";
+  qualifier?: "Approx." | "Estimated" | "Projected" | "Target";
+  /** parts that sum to the value, drawn as a stacked bar (headline only) */
+  breakdown?: BreakdownPart[];
   skills: string[];
   /** shown in the "All roles" view */
   featured?: boolean;
   /** question sent to the AI assistant from the detail panel */
   ask: string;
+};
+
+export type BreakdownPart = {
+  id: string;
+  /** $M */
+  value: number;
+  label: string;
+  scope: string;
+  /** phrase that locates the source bullet */
+  quote: string;
+  tone: "brass" | "signal";
 };
 
 export const METRICS: Metric[] = [
@@ -33,13 +46,31 @@ export const METRICS: Metric[] = [
     id: "fy25-value",
     roleId: "fedex-ba",
     value: "$118M",
-    label: "Strategic value contributed, FY25",
-    context: "Portfolio of projects delivered as Business Architect",
-    quote: "estimated $118M",
-    qualifier: "Estimated",
+    label: "Business value delivered or enabled, FY25",
+    context: "Architectural direction across Transportation Network and Labor",
+    quote: "approximately $118M",
+    qualifier: "Approx.",
+    breakdown: [
+      {
+        id: "direct",
+        value: 39.8,
+        label: "Direct cost reduction and avoidance",
+        scope: "Fleet Asset · Sortation",
+        quote: "$39.8M in direct cost",
+        tone: "brass",
+      },
+      {
+        id: "enabled",
+        value: 78,
+        label: "Enabled enterprise value",
+        scope: "8 initiatives",
+        quote: "$78M in enabled",
+        tone: "signal",
+      },
+    ],
     skills: ["Business Architecture", "Solution Design"],
     featured: true,
-    ask: "How did Tchaas's portfolio contribute an estimated $118M in strategic value to FedEx in FY25?",
+    ask: "How did Tchaas's architectural direction deliver or enable about $118M in FedEx business value in FY25, and how does it split between direct and enabled value?",
   },
   {
     id: "intake-40",
@@ -251,7 +282,7 @@ export const FRAMEWORK_EVIDENCE: Evidence[] = [
   { layerId: "L3", roleId: "fedex-ba", text: "Solution designs for 10+ initiatives", quote: "10+ initiatives" },
   { layerId: "L4", roleId: "fedex-ba", text: "Demand intake for 5 ARTs, 40% faster", quote: "processing time by 40%", featured: true },
   { layerId: "L4", roleId: "fedex-ba", text: "3 solutions bridging Express and Ground", quote: "3 major solutions" },
-  { layerId: "L5", roleId: "fedex-ba", text: "$118M estimated strategic value, FY25", quote: "estimated $118M", featured: true },
+  { layerId: "L5", roleId: "fedex-ba", text: "~$118M FY25 business value: $39.8M direct, $78M enabled", quote: "approximately $118M", featured: true },
   { layerId: "L5", roleId: "fedex-ba", text: "Projected 25% fewer handling redundancies", quote: "redundancies by 25%" },
   // Senior Product Owner
   { layerId: "L2", roleId: "fedex-spo", text: "GAP analysis mapping processes to digital solutions", quote: "GAP analysis" },

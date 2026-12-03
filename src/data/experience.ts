@@ -27,7 +27,7 @@ export const ROLES: Role[] = [
     logo: "/icons/work/fedex-logo.png",
     period: "Mar 2025 — Present",
     current: true,
-    metric: { value: "$118M", label: "estimated strategic value contributed, FY25" },
+    metric: { value: "~$118M", label: "FY25 business value delivered or enabled" },
     summary:
       "Leading demand management across 5 Agile Release Trains, capability modeling, and solution architecture, with AI agents that automate business architecture work.",
     bullets: [
@@ -41,7 +41,7 @@ export const ROLES: Role[] = [
       "Designed and supported architectural definition for 3 major solutions bridging FedEx Express and Ground systems, projected to reduce package handling redundancies by 25% and optimize last-mile delivery.",
       "Authored and presented solution designs and capability documentation for 10+ initiatives, securing stakeholder buy-in and implementation readiness.",
       "Translated enterprise goals into 12 executable solution concepts, working with ARTs to align delivery with the broader business vision.",
-      "Delivered a portfolio of projects contributing an estimated $118M in strategic value in FY25.",
+      "Provided architectural direction across Transportation Network and Labor domains, delivering or enabling approximately $118M in FY25 business value: $39.8M in direct cost reduction and avoidance across Fleet Asset and Sortation, and $78M in enabled enterprise value through 8 initiatives, including legacy system decommissioning, facility data modernization, and network routing data integrity.",
     ],
     tags: ["Business architecture", "AI agent automation", "Data architecture", "Capability modeling", "GCP", "SAFe 6"],
   },
