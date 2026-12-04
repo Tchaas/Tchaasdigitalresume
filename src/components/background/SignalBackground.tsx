@@ -41,21 +41,19 @@ export function SignalBackground({ intensity = 0.7 }: { intensity?: number }) {
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
-      style={{
-        opacity: ready ? 1 : 0,
-        maskImage: "linear-gradient(to bottom, #000 55%, transparent 100%)",
-        WebkitMaskImage: "linear-gradient(to bottom, #000 55%, transparent 100%)",
-      }}
+      style={{ opacity: ready ? 1 : 0 }}
     >
       <Suspense fallback={null}>
         <SignalNetworkCanvas still={!!reduceMotion} intensity={intensity} onReady={onReady} />
       </Suspense>
-      {/* legibility scrim: darker where the text sits (left), clear on the right */}
+      {/* legibility scrim: darker where the text sits (left), clear on the right,
+          and fading into the page at the bottom (a gradient, not a CSS mask,
+          which is costly to composite on iOS) */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(90deg, rgba(8,9,12,.82) 0%, rgba(8,9,12,.45) 50%, rgba(8,9,12,.1) 100%)",
+            "linear-gradient(to bottom, transparent 55%, var(--color-ink-950) 100%), linear-gradient(90deg, rgba(8,9,12,.82) 0%, rgba(8,9,12,.45) 50%, rgba(8,9,12,.1) 100%)",
         }}
       />
     </div>
