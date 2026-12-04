@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { reveal } from "../lib/reveal";
 import { FileText, Play, ExternalLink } from "lucide-react";
 import { FrameworkStack } from "./FrameworkStack";
 
@@ -12,15 +13,7 @@ export function ResearchPage() {
   const reduceMotion = useReducedMotion();
   const [isVideoActive, setIsVideoActive] = useState(false);
 
-  const fade = (delay = 0) =>
-    reduceMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 18 },
-          whileInView: { opacity: 1, y: 0 },
-          viewport: { once: true, amount: 0.2 },
-          transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const },
-        };
+  const fade = (delay = 0) => reveal(reduceMotion, delay);
 
   return (
     <div className="bg-[var(--color-ink-950)]">

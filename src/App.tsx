@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { reveal } from "./lib/reveal";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { ArrowRight, ExternalLink, FileText, Linkedin, Play, Sparkles } from "lucide-react";
 
@@ -9,12 +10,6 @@ import { StatusBadge } from "./components/StatusBadge";
 import { FrameworkStack } from "./components/FrameworkStack";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
-import { EducationPage } from "./components/EducationPage";
-import { WorkHistoryPage } from "./components/WorkHistoryPage";
-import { ContactPage } from "./components/ContactPage";
-import { ProfessionalDevelopmentPage } from "./components/ProfessionalDevelopmentPage";
-import { ResearchPage } from "./components/ResearchPage";
-import { ImpactPage } from "./components/ImpactPage";
 import { COMPETENCIES, SKILLS, SKILL_EXPERIENCES } from "./data/skills";
 import { AskAI, isAskAIEnabled, openAskAI } from "./components/AskAI";
 import { SignalBackground } from "./components/background/SignalBackground";
@@ -88,15 +83,7 @@ function OverviewPage() {
 
   const selectedExperiences = selectedSkill ? SKILL_EXPERIENCES[selectedSkill] ?? [] : [];
 
-  const rise = (delay = 0) =>
-    reduceMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 20 },
-          whileInView: { opacity: 1, y: 0 },
-          viewport: { once: true, amount: 0.2 },
-          transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] as const },
-        };
+  const rise = (delay = 0) => reveal(reduceMotion, delay);
 
   const load = (delay = 0) =>
     reduceMotion
@@ -457,13 +444,63 @@ function OverviewPage() {
    APP
    ============================================================ */
 
+// Every page except Overview is its own chunk, so the first visit downloads
+// only what it shows. Once the browser is idle, all pages are prefetched,
+// so moving between pages stays instant.
+const PAGE_LOADERS = {
+  impact: () => import("./components/ImpactPage").then((m) => ({ default: m.ImpactPage })),
+  research: () => import("./components/ResearchPage").then((m) => ({ default: m.ResearchPage })),
+  education: () => import("./components/EducationPage").then((m) => ({ default: m.EducationPage })),
+  experience: () => import("./components/WorkHistoryPage").then((m) => ({ default: m.WorkHistoryPage })),
+  development: () =>
+    import("./components/ProfessionalDevelopmentPage").then((m) => ({ default: m.ProfessionalDevelopmentPage })),
+  contact: () => import("./components/ContactPage").then((m) => ({ default: m.ContactPage })),
+};
+const ImpactPage = lazy(PAGE_LOADERS.impact);
+const ResearchPage = lazy(PAGE_LOADERS.research);
+const EducationPage = lazy(PAGE_LOADERS.education);
+const WorkHistoryPage = lazy(PAGE_LOADERS.experience);
+const ProfessionalDevelopmentPage = lazy(PAGE_LOADERS.development);
+const ContactPage = lazy(PAGE_LOADERS.contact);
+
+function usePrefetchPages() {
+  useEffect(() => {
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idle = 0;
+    let timer = 0;
+    const run = () => Object.values(PAGE_LOADERS).forEach((load) => load().catch(() => undefined));
+    // Wait for the first page to finish loading, then for an idle moment.
+    const schedule = () => {
+      if (w.requestIdleCallback) idle = w.requestIdleCallback(run, { timeout: 4000 });
+      else timer = window.setTimeout(run, 1500);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idle) w.cancelIdleCallback?.(idle);
+      window.clearTimeout(timer);
+    };
+  }, []);
+}
+
+/** Holds the page's height while a page chunk loads, so the footer doesn't jump up. */
+function PageFallback() {
+  return <div aria-busy="true" className="min-h-[100svh]" />;
+}
+
 export default function App() {
+  usePrefetchPages();
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[var(--color-ink-950)]">
       <ScrollToTop />
       <Header />
 
       <main className="flex-1 overflow-x-hidden">
+        <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<OverviewPage />} />
           <Route path="/overview" element={<Navigate to="/" replace />} />
@@ -478,6 +515,7 @@ export default function App() {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </main>
 
       <Footer />
