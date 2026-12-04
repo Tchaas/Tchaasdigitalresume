@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { REVEAL_VIEWPORT } from "../lib/reveal";
 
 import { FRAMEWORK_LAYERS } from "../data/framework";
 export { FRAMEWORK_LAYERS } from "../data/framework";
@@ -38,7 +39,7 @@ export function FrameworkStack({ compact = false, className = "" }: Props) {
               role="listitem"
               initial={reduceMotion ? false : { opacity: 0, x: -12 }}
               whileInView={reduceMotion ? undefined : { opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.6 }}
+              viewport={REVEAL_VIEWPORT}
               transition={{ duration: 0.4, delay: i * 0.07, ease: [0.22, 1, 0.36, 1] }}
               tabIndex={0}
               className={`group grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-l-2 border-transparent px-4 py-3.5 transition-colors duration-200 sm:px-5 ${

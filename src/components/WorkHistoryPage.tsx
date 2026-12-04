@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { reveal } from "../lib/reveal";
 import { StatusBadge } from "./StatusBadge";
 
 import { ROLES } from "../data/experience";
@@ -6,15 +7,7 @@ import { ROLES } from "../data/experience";
 export function WorkHistoryPage() {
   const reduceMotion = useReducedMotion();
 
-  const rise = (delay = 0) =>
-    reduceMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 18 },
-          whileInView: { opacity: 1, y: 0 },
-          viewport: { once: true, amount: 0.15 },
-          transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const },
-        };
+  const rise = (delay = 0) => reveal(reduceMotion, delay);
 
   return (
     <div className="bg-[var(--color-ink-950)]">

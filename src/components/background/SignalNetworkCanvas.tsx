@@ -4,8 +4,10 @@
  * the site's signal motif.
  *
  * Loaded lazily by SignalBackground.tsx so three.js never blocks first paint.
- * Pauses when off screen or in a hidden tab, caps pixel ratio at 1.5, and
- * draws a single still frame for reduced-motion visitors.
+ * It yields to the page: draws at most 30 frames a second, pauses while the
+ * visitor is scrolling (resuming 200 ms after they stop), pauses when off
+ * screen or in a hidden tab, caps pixel ratio at 1.5, and draws a single
+ * still frame for reduced-motion visitors.
  */
 import { useEffect, useRef } from "react";
 import {
@@ -195,18 +197,23 @@ export default function SignalNetworkCanvas({
       renderer.render(scene, camera);
     };
 
-    // run only while on screen and the tab is visible
+    // Run only while on screen, the tab is visible and the visitor isn't
+    // scrolling; at most ~30 fps. Scrolling always wins over the background.
+    const FRAME_MS = 1000 / 30;
     let raf = 0;
     let last = 0;
     let visible = true;
+    let scrolling = false;
+    let scrollTimer = 0;
     const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (last && now - last < FRAME_MS - 2) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
       draw(dt);
-      raf = requestAnimationFrame(loop);
     };
     const start = () => {
-      if (still || raf || !visible || document.hidden) return;
+      if (still || raf || !visible || document.hidden || scrolling) return;
       last = 0;
       raf = requestAnimationFrame(loop);
     };
@@ -222,6 +229,18 @@ export default function SignalNetworkCanvas({
     io.observe(host);
     const onVis = () => (document.hidden ? stop() : start());
     document.addEventListener("visibilitychange", onVis);
+    const onScroll = () => {
+      if (!scrolling) {
+        scrolling = true;
+        stop();
+      }
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrolling = false;
+        start();
+      }, 200);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     draw(0);
     onReady?.();
@@ -232,6 +251,8 @@ export default function SignalNetworkCanvas({
       io.disconnect();
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(scrollTimer);
       window.removeEventListener("pointermove", onPointer);
       [nodeGeo, nodeMat, lineGeo, lineMat, pGeo, pMat, tex].forEach((d) => d.dispose());
       renderer.dispose();
