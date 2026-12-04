@@ -27,7 +27,7 @@ export function ProfessionalDevelopmentPage() {
             </div>
           </div>
           <h1 className="text-gray-100 mb-3 sm:mb-4 text-3xl sm:text-4xl md:text-5xl lg:text-6xl">Professional Development</h1>
-          <p className="text-gray-300 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed bg-black/25 border border-emerald-500/20 backdrop-blur-sm rounded-xl p-4 sm:p-5">
+          <p className="text-gray-300 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed bg-black/25 border border-emerald-500/20 rounded-xl p-4 sm:p-5">
             Beyond my professional career, I'm deeply committed to giving back to the community, contributing to meaningful projects, and serving on boards that drive positive change.
           </p>
         </div>
@@ -43,7 +43,7 @@ export function ProfessionalDevelopmentPage() {
 
           <div className="space-y-8 sm:space-y-12">
             {/* NovaOne Technology */}
-            <div className="bg-gray-900/70 backdrop-blur-sm border border-emerald-500/20 rounded-xl overflow-hidden hover:border-emerald-500/50 transition-all">
+            <div className="bg-gray-900/70 border border-emerald-500/20 rounded-xl overflow-hidden hover:border-emerald-500/50 transition-all">
               <div className="grid lg:grid-cols-3 gap-0">
                 {/* Icon Area */}
                 <div className="bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 p-6 sm:p-8 lg:p-12 flex items-center justify-center relative overflow-hidden lg:col-span-1">
@@ -104,7 +104,7 @@ export function ProfessionalDevelopmentPage() {
             </div>
 
             {/* Bytonomy Tech */}
-            <div className="bg-gray-900/70 backdrop-blur-sm border border-emerald-500/20 rounded-xl overflow-hidden hover:border-emerald-500/50 transition-all">
+            <div className="bg-gray-900/70 border border-emerald-500/20 rounded-xl overflow-hidden hover:border-emerald-500/50 transition-all">
               <div className="grid lg:grid-cols-3 gap-0">
                 {/* Icon Area */}
                 <div className="bg-gradient-to-br from-blue-500/20 to-blue-600/10 p-6 sm:p-8 lg:p-12 flex items-center justify-center relative overflow-hidden lg:col-span-1">
@@ -177,7 +177,7 @@ export function ProfessionalDevelopmentPage() {
 
           <div className="space-y-12">
             {/* Habitat for Humanity */}
-            <div className="bg-gray-900/70 backdrop-blur-sm border border-emerald-500/20 rounded-xl overflow-hidden hover:border-emerald-500/50 transition-all">
+            <div className="bg-gray-900/70 border border-emerald-500/20 rounded-xl overflow-hidden hover:border-emerald-500/50 transition-all">
               <div className="grid lg:grid-cols-3 gap-0">
                 {/* Icon Area */}
                 <div className="bg-gradient-to-br from-red-500/20 to-red-600/10 p-6 sm:p-8 lg:p-12 flex items-center justify-center relative overflow-hidden lg:col-span-1">
@@ -251,7 +251,7 @@ export function ProfessionalDevelopmentPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-gray-900/50 backdrop-blur-sm p-6 sm:p-8 rounded-xl border border-emerald-500/20 text-center">
+            <div className="bg-gray-900/50 p-6 sm:p-8 rounded-xl border border-emerald-500/20 text-center">
               <div className="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl mx-auto mb-6 flex items-center justify-center shadow-lg shadow-emerald-500/30">
                 <Rocket className="w-8 h-8 text-white" />
               </div>
@@ -262,7 +262,7 @@ export function ProfessionalDevelopmentPage() {
               </p>
             </div>
 
-            <div className="bg-gray-900/50 backdrop-blur-sm p-6 sm:p-8 rounded-xl border border-emerald-500/20 text-center">
+            <div className="bg-gray-900/50 p-6 sm:p-8 rounded-xl border border-emerald-500/20 text-center">
               <div className="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl mx-auto mb-6 flex items-center justify-center shadow-lg shadow-emerald-500/30">
                 <Code className="w-8 h-8 text-white" />
               </div>
@@ -273,7 +273,7 @@ export function ProfessionalDevelopmentPage() {
               </p>
             </div>
 
-            <div className="bg-gray-900/50 backdrop-blur-sm p-6 sm:p-8 rounded-xl border border-emerald-500/20 text-center">
+            <div className="bg-gray-900/50 p-6 sm:p-8 rounded-xl border border-emerald-500/20 text-center">
               <div className="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl mx-auto mb-6 flex items-center justify-center shadow-lg shadow-emerald-500/30">
                 <Award className="w-8 h-8 text-white" />
               </div>

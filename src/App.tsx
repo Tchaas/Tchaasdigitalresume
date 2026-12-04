@@ -97,7 +97,7 @@ function OverviewPage() {
   return (
     <>
       {/* ---------------- HERO ---------------- */}
-      <section className="relative overflow-hidden border-b border-[var(--color-line)]">
+      <section className="relative overflow-clip border-b border-[var(--color-line)]">
         {/* quiet structural grid — replaces the old circuit image */}
         <div
           aria-hidden="true"
@@ -495,11 +495,11 @@ function PageFallback() {
 export default function App() {
   usePrefetchPages();
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[var(--color-ink-950)]">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-[var(--color-ink-950)]">
       <ScrollToTop />
       <Header />
 
-      <main className="flex-1 overflow-x-hidden">
+      <main className="flex-1 overflow-x-clip">
         <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<OverviewPage />} />

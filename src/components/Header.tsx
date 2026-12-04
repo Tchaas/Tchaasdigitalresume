@@ -28,7 +28,7 @@ export function Header() {
     ].join(" ");
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--color-line)] bg-[color-mix(in_srgb,var(--color-ink-950)_88%,transparent)] backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-[var(--color-line)] bg-[color-mix(in_srgb,var(--color-ink-950)_97%,transparent)] md:bg-[color-mix(in_srgb,var(--color-ink-950)_88%,transparent)] md:backdrop-blur-md">
       <div className="u-shell">
         <div className="flex items-center justify-between gap-4 py-3.5">
           {/* wordmark */}

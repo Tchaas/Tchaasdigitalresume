@@ -108,12 +108,13 @@
    ============================================================ */
 
 @layer base {
+  /* Exactly one scroller: the page. `overflow: hidden` on an element also
+     makes it a scroll container, which nested four scrollers here, broke the
+     sticky header and made iOS Safari hesitate at the start of each swipe.
+     `clip` hides sideways overflow without creating a scroller. */
   html {
     font-size: 16px;
     min-height: 100%;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior-y: auto;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -123,9 +124,7 @@
     color: var(--color-fog);
     font-family: var(--font-sans);
     line-height: 1.6;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior-y: auto;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

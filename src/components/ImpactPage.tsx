@@ -751,7 +751,7 @@ export function ImpactPage() {
   return (
     <div className="bg-[var(--color-ink-950)]">
       {/* header */}
-      <section className="relative overflow-hidden">
+      <section className="relative overflow-clip">
         <SignalBackground intensity={0.6} />
         <div className="u-shell relative pt-14 pb-8 sm:pt-20 sm:pb-10">
         <motion.div {...rise()}>
