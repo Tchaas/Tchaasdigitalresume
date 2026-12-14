@@ -8,6 +8,15 @@
 export const STRATEGIC_LIFECYCLE_APP_URL =
   "https://tchaas.github.io/strategic-lifecycle-ai-framework/#/";
 
+export const CSQUARED_APP_URL = "https://csquaredtutor.com";
+
+export type PaperVideo = {
+  id: string;
+  url: string;
+  title: string;
+  caption: string;
+};
+
 export type Paper = {
   slug: string;
   eyebrow: string;
@@ -17,6 +26,7 @@ export type Paper = {
   tags: string[];
   pdf: string;
   appUrl?: string;
+  video?: PaperVideo;
 };
 
 export const PAPERS: Paper[] = [
@@ -45,6 +55,35 @@ export const PAPERS: Paper[] = [
     appUrl: STRATEGIC_LIFECYCLE_APP_URL,
   },
   {
+    slug: "csquared-interruption-aware-tutor",
+    eyebrow: "Final project · CS 6460 Educational Technology · Fall 2026",
+    title: "C-Squared: An Interruption-Aware Tutor for Exponents and Financial Literacy",
+    summary:
+      "A working intelligent tutoring system, live at csquaredtutor.com, that teaches exponent rules through money decisions. It extends Bayesian Knowledge Tracing with a time-decay model, so a learner returning after a break gets worked steps back instead of resuming as if nothing had been forgotten. Designed for students with ADHD and adults whose practice is often interrupted.",
+    findings: [
+      "Diagnoses 44 named misconceptions with symbolic math: 100% recall and 84.3% precision across 17,887 synthetic incorrect responses.",
+      "Fades worked examples across four levels from a time-discounted mastery estimate, tested in a simulation of 20,000 lessons per learner profile.",
+      "Delivers 15 lessons across four skills, each tied to a money goal, ending in a credit-card-versus-savings capstone.",
+      "23 classmates rated the design 3.83 of 5 on average; the paper proposes a 30-learner within-subject pilot comparing time-aware and correctness-only fading.",
+    ],
+    tags: [
+      "Intelligent tutoring systems",
+      "Bayesian Knowledge Tracing",
+      "Cognitive load theory",
+      "Misconception diagnosis",
+      "Financial literacy",
+      "Accessibility",
+    ],
+    pdf: "/papers/C-Squared-Interruption-Aware-Exponents-Tutor.pdf",
+    appUrl: CSQUARED_APP_URL,
+    video: {
+      id: "qwVwPlIN1g4",
+      url: "https://youtu.be/qwVwPlIN1g4",
+      title: "C-Squared walkthrough demo — interruption-aware exponents tutor",
+      caption: "Walkthrough demo · CS 6460 · Fall 2026",
+    },
+  },
+  {
     slug: "schema-driven-scaffolds",
     eyebrow: "Literature review · CS 6795 Intro to Cognitive Science · Summer 2026",
     title:
@@ -66,6 +105,12 @@ export const PAPERS: Paper[] = [
       "CS education",
     ],
     pdf: "/papers/Schema-Driven-Scaffolds-OOP-Neurodivergent-Learners.pdf",
+    video: {
+      id: "ssSpAGB72aw",
+      url: "https://youtu.be/ssSpAGB72aw?si=F0Segym8-inQRjA3",
+      title: "Project presentation — schema-driven scaffolds in OOP for neurodivergent learners",
+      caption: "Project presentation · CS 6795 · Summer 2026",
+    },
   },
   {
     slug: "trucking-dispatch-price-transparency",

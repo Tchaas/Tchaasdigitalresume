@@ -4,14 +4,11 @@ import { reveal } from "../lib/reveal";
 import { FileText, Play, ExternalLink } from "lucide-react";
 import { FrameworkStack } from "./FrameworkStack";
 
-import { PAPERS } from "../data/research";
-
-const VIDEO_ID = "ssSpAGB72aw";
-const VIDEO_URL = "https://youtu.be/ssSpAGB72aw?si=F0Segym8-inQRjA3";
+import { PAPERS, type PaperVideo } from "../data/research";
 
 export function ResearchPage() {
   const reduceMotion = useReducedMotion();
-  const [isVideoActive, setIsVideoActive] = useState(false);
+  const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
   const fade = (delay = 0) => reveal(reduceMotion, delay);
 
@@ -26,8 +23,9 @@ export function ResearchPage() {
           </h1>
           <p className="mt-6 max-w-[58ch] text-lg text-[var(--color-fog)]">
             Graduate work written to publication format — spanning enterprise
-            transformation, peer-reviewed cognitive science, and HCI product
-            discovery. Each paper is available in full below.
+            transformation, educational technology, peer-reviewed cognitive
+            science, and HCI product discovery. Each paper is available in full
+            below.
           </p>
         </motion.div>
       </section>
@@ -83,10 +81,10 @@ export function ResearchPage() {
                   Read the paper
                 </a>
 
-                {paper.slug === "schema-driven-scaffolds" && (
+                {paper.video && (
                   <a
                     className="u-btn"
-                    href={VIDEO_URL}
+                    href={paper.video.url}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -117,45 +115,61 @@ export function ResearchPage() {
                 </div>
               )}
 
-              {/* presentation video */}
-              {paper.slug === "schema-driven-scaffolds" && (
-                <figure className="mt-8 overflow-hidden rounded-lg border border-[var(--color-line)]">
-                  <div className="relative aspect-video w-full bg-black">
-                    <iframe
-                      className={`absolute inset-0 h-full w-full ${
-                        isVideoActive ? "pointer-events-auto" : "pointer-events-none"
-                      }`}
-                      src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}${
-                        isVideoActive ? "?autoplay=1" : ""
-                      }`}
-                      title="Project presentation — schema-driven scaffolds in OOP for neurodivergent learners"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                      loading="lazy"
-                      frameBorder="0"
-                    />
-                    {!isVideoActive && (
-                      <button
-                        type="button"
-                        className="absolute inset-0 flex items-center justify-center bg-black/35 text-[var(--color-bone)] transition-colors hover:bg-black/20"
-                        onClick={() => setIsVideoActive(true)}
-                        aria-label="Play project presentation video"
-                      >
-                        <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-white/40 bg-[var(--color-signal-500)] shadow-[0_0_32px_rgba(91,108,255,0.42)] transition-transform hover:scale-105">
-                          <Play className="ml-1 h-7 w-7 fill-current" aria-hidden="true" />
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                  <figcaption className="u-eyebrow border-t border-[var(--color-line)] px-4 py-3">
-                    Project presentation · CS 6795 · Summer 2026
-                  </figcaption>
-                </figure>
+              {/* presentation or demo video */}
+              {paper.video && (
+                <VideoEmbed
+                  video={paper.video}
+                  isActive={activeVideo === paper.slug}
+                  onPlay={() => setActiveVideo(paper.slug)}
+                />
               )}
             </motion.article>
           ))}
         </div>
       </section>
     </div>
+  );
+}
+
+function VideoEmbed({
+  video,
+  isActive,
+  onPlay,
+}: {
+  video: PaperVideo;
+  isActive: boolean;
+  onPlay: () => void;
+}) {
+  return (
+    <figure className="mt-8 overflow-hidden rounded-lg border border-[var(--color-line)]">
+      <div className="relative aspect-video w-full bg-black">
+        <iframe
+          className={`absolute inset-0 h-full w-full ${
+            isActive ? "pointer-events-auto" : "pointer-events-none"
+          }`}
+          src={`https://www.youtube-nocookie.com/embed/${video.id}${isActive ? "?autoplay=1" : ""}`}
+          title={video.title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+          frameBorder="0"
+        />
+        {!isActive && (
+          <button
+            type="button"
+            className="absolute inset-0 flex items-center justify-center bg-black/35 text-[var(--color-bone)] transition-colors hover:bg-black/20"
+            onClick={onPlay}
+            aria-label={`Play video: ${video.title}`}
+          >
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-white/40 bg-[var(--color-signal-500)] shadow-[0_0_32px_rgba(91,108,255,0.42)] transition-transform hover:scale-105">
+              <Play className="ml-1 h-7 w-7 fill-current" aria-hidden="true" />
+            </span>
+          </button>
+        )}
+      </div>
+      <figcaption className="u-eyebrow border-t border-[var(--color-line)] px-4 py-3">
+        {video.caption}
+      </figcaption>
+    </figure>
   );
 }

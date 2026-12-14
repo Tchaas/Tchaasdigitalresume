@@ -18,28 +18,46 @@ import { SignalBackground } from "./components/background/SignalBackground";
    DATA
    ============================================================ */
 
-const RESEARCH_TEASERS = [
+type ResearchTeaser = {
+  eyebrow: string;
+  title: string;
+  body: string;
+  pdf: string;
+  appUrl?: string;
+  videoUrl?: string;
+  videoLabel?: string;
+};
+
+const RESEARCH_TEASERS: ResearchTeaser[] = [
   {
     eyebrow: "Framework paper",
     title: "AI-Augmented Business Architecture",
     body: "A five-layer framework connecting executive strategy to confirmed financial value, anchored in the FedEx DRIVE, Walmart, and Amazon transformations.",
     pdf: "/papers/AI-Augmented-Business-Architecture.pdf",
     appUrl: "https://tchaas.github.io/strategic-lifecycle-ai-framework/#/",
-    hasVideo: false,
+  },
+  {
+    eyebrow: "CS 6460 · Final project",
+    title: "C-Squared: An Interruption-Aware Exponents Tutor",
+    body: "A live tutor that teaches exponents through money decisions and brings worked steps back after time away, using a time-decay extension of Bayesian Knowledge Tracing.",
+    pdf: "/papers/C-Squared-Interruption-Aware-Exponents-Tutor.pdf",
+    appUrl: "https://csquaredtutor.com",
+    videoUrl: "https://youtu.be/qwVwPlIN1g4",
+    videoLabel: "Demo",
   },
   {
     eyebrow: "CS 6795 · Literature review",
     title: "Schema-Driven Scaffolds in OOP for Neurodivergent Learners",
     body: "A systematic review of fifteen sources on how visual, schema-based supports change comprehension, implementation, and debugging for learners with ADHD and autism.",
     pdf: "/papers/Schema-Driven-Scaffolds-OOP-Neurodivergent-Learners.pdf",
-    hasVideo: true,
+    videoUrl: "https://youtu.be/ssSpAGB72aw?si=F0Segym8-inQRjA3",
+    videoLabel: "Presentation",
   },
   {
     eyebrow: "HCI · Individual project",
     title: "Trucking Dispatching System Price Transparency Tool",
     body: "An HCI process paper documenting discovery, user interviews, and heuristic evaluation for a freight pricing transparency concept serving shippers and truckers.",
     pdf: "/papers/HCI-Individual-Project-Final.pdf",
-    hasVideo: false,
   },
 ];
 
@@ -256,7 +274,7 @@ function OverviewPage() {
             />
           </motion.div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
             {RESEARCH_TEASERS.map((paper, i) => (
               <motion.article
                 key={paper.title}
@@ -277,15 +295,15 @@ function OverviewPage() {
                     <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                     PDF
                   </a>
-                  {paper.hasVideo && (
+                  {paper.videoUrl && (
                     <a
                       className="u-btn"
-                      href="https://youtu.be/ssSpAGB72aw?si=F0Segym8-inQRjA3"
+                      href={paper.videoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                      Presentation
+                      {paper.videoLabel ?? "Video"}
                     </a>
                   )}
                   {paper.appUrl && (
