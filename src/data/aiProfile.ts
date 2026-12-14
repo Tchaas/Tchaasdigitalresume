@@ -77,7 +77,7 @@ ${PAPERS.map(
   (r) => `### ${r.title}
 ${r.eyebrow}
 ${r.summary}
-${bullets(r.findings)}${r.appUrl ? `\nCompanion web app: ${r.appUrl}` : ""}`,
+${bullets(r.findings)}${r.appUrl ? `\nCompanion web app: ${r.appUrl}` : ""}${r.video ? `\nVideo: ${r.video.url}` : ""}`,
 ).join("\n\n")}`,
   );
 
